@@ -582,3 +582,10 @@ grant execute on function public.shift_availability() to anon, authenticated;
 --   perform pg_advisory_xact_lock(hashtext('shift:' || p_shift));
 --   if (select count(*) from registrations where shift = p_shift and status <> 'Гарсан')
 --      >= public.shift_capacity() then raise exception 'shift_full'; end if;
+
+-- 11. Багш гараар бүртгэхэд төрсөн огноо заавал биш (2026-11-29). Сайтын бүртгэл шаардсан хэвээр.
+alter table public.registrations alter column birth_date drop not null;
+
+-- 12. Төлбөрөөс чөлөөлөгдсөн хүүхэд (багшийн хүүхэд), утас заавал биш (2026-11-29).
+alter table public.registrations add column if not exists fee_exempt boolean not null default false;
+alter table public.registrations alter column parent_phone drop not null;

@@ -150,6 +150,8 @@
     $('att-shift-tabs').replaceChildren();
     $('reg-rows').replaceChildren();
     $('shift-tabs').replaceChildren();
+    $('panel-profile').hidden = true;
+    profileTarget = null;
     showView('login');
     showStatus('Системээс гарлаа.');
   });
@@ -157,6 +159,8 @@
   /* Хэсэг солих (Тамирчид / Амжилт) ---------------------------------------- */
 
   const tabs = [$('tab-athletes'), $('tab-achievements'), $('tab-registrations'), $('tab-attendance')];
+  let profileTarget = null; // нээлттэй профайлын хүүхэд
+  let profileReturnTab = null;
 
   function showPanel(tab, { focus = false } = {}) {
     tabs.forEach((item) => {
@@ -169,7 +173,14 @@
   }
 
   tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => showPanel(tab));
+    tab.addEventListener('click', () => {
+      if (!$('panel-profile').hidden) {
+        $('panel-profile').hidden = true;
+        profileTarget = null;
+        if (location.hash.startsWith('#ch=')) history.pushState(null, '', location.pathname + location.search);
+      }
+      showPanel(tab);
+    });
     tab.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
       event.preventDefault();
@@ -194,6 +205,7 @@
     renderAchievements();
     renderRegistrations();
     renderAttendance();
+    if (location.hash.startsWith('#ch=')) profileFromHash();
   }
 
   /* 2. Тамирчдын жагсаалт, хайлт ------------------------------------------- */
@@ -849,7 +861,7 @@
     return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
   };
   // Эцэг эхэд зааварласан гүйлгээний утга: хүүхдийн овог нэр + утас.
-  const transferRef = (r) => `${r.child_name} ${r.parent_phone}`;
+  const transferRef = (r) => `${r.child_name} ${r.parent_phone || ''}`.trim();
   const byName = (a, b) => a.child_name.localeCompare(b.child_name, 'mn');
 
   const paymentsOf = (r) =>
@@ -859,8 +871,9 @@
   const boughtOf = (r) => paymentsOf(r).reduce((sum, p) => sum + (p.lessons || LESSONS_PER_PAYMENT), 0);
   const usedOf = (r) => attendance.filter((a) => a.registration_id === r.id).length;
   const leftOf = (r) => boughtOf(r) - usedOf(r);
-  const hasLessons = (r) => leftOf(r) > 0;
-  const needsPayment = (r) => leftOf(r) <= LOW_LESSONS;
+  const isExempt = (r) => Boolean(r.fee_exempt); // багшийн хүүхэд гэх мэт, төлбөргүй
+  const hasLessons = (r) => isExempt(r) || leftOf(r) > 0;
+  const needsPayment = (r) => !isExempt(r) && leftOf(r) <= LOW_LESSONS;
 
   /* Ээлжийн товч (бүртгэл, ирц хоёуланд) */
 
@@ -926,7 +939,9 @@
     const td = document.createElement('td');
     const bought = boughtOf(r);
     const left = leftOf(r);
-    if (bought === 0) {
+    if (isExempt(r)) {
+      td.append(createElement('span', 'Төлбөргүй', 'pay-pill is-paid'), createElement('small', `${usedOf(r)} хичээл суусан`));
+    } else if (bought === 0) {
       td.append(createElement('span', 'Төлөөгүй', 'pay-pill is-unpaid'), createElement('small', money(r.monthly_fee)));
     } else if (left <= 0) {
       td.append(
@@ -969,7 +984,11 @@
         if (r.status === 'Гарсан' || r.status === 'Түр зогссон') tr.className = 'is-inactive';
 
         const name = document.createElement('td');
-        name.append(createElement('strong', r.child_name));
+        const open = createElement('button', r.child_name, 'prof-link');
+        open.type = 'button';
+        open.title = 'Профайл нээх';
+        open.addEventListener('click', () => openProfile(r));
+        name.append(open);
         const sub = [];
         if (query) sub.push(r.shift);
         if (r.school_type === 'other') sub.push('Бусад сургууль');
@@ -977,9 +996,14 @@
         if (sub.length) name.append(createElement('small', sub.join(', ')));
 
         const phone = document.createElement('td');
-        const link = createElement('a', r.parent_phone);
-        link.href = 'tel:+976' + r.parent_phone;
-        phone.append(link, createElement('small', r.parent_name));
+        if (r.parent_phone) {
+          const link = createElement('a', r.parent_phone);
+          link.href = 'tel:+976' + r.parent_phone;
+          phone.append(link);
+        } else {
+          phone.append(createElement('span', 'Утасгүй', 'muted'));
+        }
+        phone.append(createElement('small', r.parent_name));
 
         const actions = createElement('td', null, 'reg-actions');
         if (needsPayment(r)) {
@@ -999,6 +1023,7 @@
         return tr;
       }),
     );
+    if (profileTarget && !$('panel-profile').hidden) renderProfile();
   }
 
   $('reg-search').addEventListener('input', renderRegistrations);
@@ -1091,6 +1116,12 @@
     registrationTarget = r;
     $('registration-form-error').textContent = '';
     $('registration-who').textContent = `${r.child_name} (${r.ref_code})`;
+    $('edit-name').value = r.child_name || '';
+    $('edit-grade').value = r.school_grade || '';
+    $('edit-birth').value = r.birth_date || '';
+    $('edit-parent').value = r.parent_name || '';
+    $('edit-phone').value = r.parent_phone || '';
+    $('edit-exempt').checked = isExempt(r);
     $('edit-shift').value = r.shift;
     $('edit-school').value = r.school_type;
     $('edit-fee').value = r.monthly_fee;
@@ -1146,12 +1177,25 @@
     const fee = Number($('edit-fee').value);
     if (!Number.isInteger(fee) || fee <= 0) return (errorBox.textContent = 'Төлбөрийн дүнг зөв бичнэ үү.');
     if (!$('edit-start').value) return (errorBox.textContent = 'Бүртгүүлсэн өдрийг сонгоно уу.');
+    const childName = $('edit-name').value.trim();
+    const parentName = $('edit-parent').value.trim();
+    const phone = $('edit-phone').value.replace(/\D/g, '').replace(/^976(?=\d{8}$)/, '');
+    if (childName.length < 2) return (errorBox.textContent = 'Хүүхдийн нэрийг бичнэ үү.');
+    if (parentName.length < 2) return (errorBox.textContent = 'Эцэг эхийн нэрийг бичнэ үү (мэдэхгүй бол «Тодорхойгүй»).');
+    if (phone && !/^\d{8}$/.test(phone)) return (errorBox.textContent = 'Утасны дугаар 8 оронтой байна.');
+    if (!$('edit-grade').value.trim()) return (errorBox.textContent = 'Ангийг бичнэ үү.');
 
     await withBusy($('registration-save'), async () => {
       try {
         Object.assign(
           registrationTarget,
           await Backend.update('registrations', registrationTarget.id, {
+            child_name: childName,
+            school_grade: $('edit-grade').value.trim(),
+            birth_date: $('edit-birth').value || null,
+            parent_name: parentName,
+            parent_phone: phone || null,
+            fee_exempt: $('edit-exempt').checked,
             shift: $('edit-shift').value,
             school_type: $('edit-school').value,
             monthly_fee: fee,
@@ -1351,7 +1395,7 @@
   function lessonHistory(r) {
     const marks = attendance
       .filter((a) => a.registration_id === r.id)
-      .map((a) => ({ date: sessionDate(a.session_id), status: a.status }))
+      .map((a) => ({ date: sessionDate(a.session_id), status: a.status, session_id: a.session_id }))
       .sort((x, y) => x.date.localeCompare(y.date));
     const packs = paymentsOf(r).map((p) => ({ payment: p, size: p.lessons || LESSONS_PER_PAYMENT, marks: [] }));
     let i = 0;
@@ -1386,6 +1430,7 @@
       while (!isClassDay(nextPay)) nextPay = addDays(nextPay, 1);
     }
     return {
+      exempt: isExempt(r),
       bought,
       used: marks.length,
       left,
@@ -1412,6 +1457,7 @@
 
   // Төлбөрийн мөр: [текст, төрөл]
   function payLine(info) {
+    if (info.exempt) return ['Төлбөрөөс чөлөөлөгдсөн', 'is-paid'];
     if (info.bought === 0) {
       return ['Төлбөр төлөөгүй', 'is-unpaid'];
     }
@@ -1425,6 +1471,7 @@
   // Хуучин нэрээр (бүртгэлийн хүснэгт гэх мэт) ашиглагддаг.
   function leftText(r) {
     const info = lessonPack(r);
+    if (info.exempt) return ['Төлбөргүй', 'is-paid'];
     if (info.bought === 0) return ['Төлбөр төлөөгүй', 'is-unpaid'];
     if (info.left < 0) return [`${-info.left} хичээл өртэй`, 'is-unpaid'];
     if (info.left === 0) return ['8 хичээл дууссан', 'is-unpaid'];
@@ -1433,6 +1480,7 @@
 
   // Хичээлийн дугаар: «3 дахь хичээл» гэх мэт (одоогийн багц дотор).
   function lessonNumberText(info) {
+    if (info.exempt) return `${info.used} хичээл суусан`;
     if (info.bought === 0) return info.owed > 0 ? `${info.owed} хичээл бүртгэгдсэн` : 'Хичээл эхлээгүй';
     if (info.left < 0) return `${info.size}/${info.size} дууссан, +${-info.left}`;
     return `${info.packMarks.length}/${info.size} хичээл`;
@@ -1462,6 +1510,14 @@
     try {
       const session = await ensureSession(shift, date);
       if (status) {
+        // Нэг хүүхэд нэг өдөрт нэг л ирцтэй: өөр ээлжид бүртгэгдсэн байвал түүнийг хасна.
+        const twins = attendance.filter(
+          (a) => a.registration_id === r.id && a.session_id !== session.id && sessionDate(a.session_id) === date,
+        );
+        for (const twin of twins) {
+          await Backend.removeWhere('attendance', `session_id=eq.${twin.session_id}&registration_id=eq.${r.id}`);
+        }
+        attendance = attendance.filter((a) => !twins.includes(a));
         const rows = await Backend.upsert(
           'attendance',
           [{ session_id: session.id, registration_id: r.id, status }],
@@ -1476,7 +1532,9 @@
       }
       const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ulaanbaatar', hour: '2-digit', minute: '2-digit' }).format(new Date());
       const info = lessonPack(r);
-      const after = info.bought === 0
+      const after = info.exempt
+        ? `${info.used} хичээл суусан.`
+        : info.bought === 0
         ? 'Төлбөр төлөөгүй.'
         : info.left >= 0
           ? `${info.packMarks.length}/${info.size} хичээл, ${info.left} үлдсэн.`
@@ -1525,7 +1583,7 @@
     // Доод мөр: энэ багцад ирсэн өдрүүд + дэлгэрэнгүй
     const foot = createElement('div', null, 'att-tile-foot');
     const days = createElement('span', null, 'att-dates');
-    const shown = info.bought === 0 ? lessonHistory(r).owed : info.packMarks;
+    const shown = info.bought === 0 ? lessonHistory(r).owed.slice(-8) : info.packMarks;
     if (shown.length) {
       shown.forEach((m) => {
         const chip = createElement('span', `${shortDate(m.date)} ${STATUS_ICON[m.status]}`, `att-date-chip ${STATUS_CLASS[m.status]}`);
@@ -1548,25 +1606,66 @@
     return tile;
   }
 
-  /* Хүүхдийн ирц, төлбөрийн дэлгэрэнгүй цонх */
+  /* Хүүхдийн ирц, төлбөрийн дэлгэрэнгүй цонх (ирцийг эндээс засна) */
 
   const detailDialog = $('att-detail');
   let detailTarget = null;
+  const MARK_STATUSES = ['Ирсэн', 'Тасалсан', 'Чөлөөтэй'];
+  const sessionShift = (id) => (sessions.find((x) => x.id === id) || {}).shift || '';
 
   function openLessonDetail(r) {
     detailTarget = r;
+    renderLessonDetail();
+    $('att-detail-error').textContent = '';
+    $('att-add-date').value = attDate.value || today();
+    $('att-add-shift').replaceChildren(
+      ...SHIFT_ORDER.map((shift) => {
+        const option = createElement('option', shift);
+        option.value = shift;
+        option.selected = shift === r.shift;
+        return option;
+      }),
+    );
+    $('att-add-status').value = 'Ирсэн';
+    if (!detailDialog.open) detailDialog.showModal();
+  }
+
+  // Нэг ирцийн мөр: огноо, ээлж, төлөв сонгох, устгах.
+  function lessonRow(r, m, index) {
+    const li = createElement('li', null, STATUS_CLASS[m.status]);
+    const select = document.createElement('select');
+    select.className = 'att-row-status';
+    select.setAttribute('aria-label', `${dateLabel(m.date)}: төлөв`);
+    MARK_STATUSES.forEach((status) => {
+      const option = createElement('option', `${STATUS_ICON[status]} ${status}`);
+      option.value = status;
+      option.selected = status === m.status;
+      select.append(option);
+    });
+    select.addEventListener('change', () => editMark(r, m.session_id, select.value));
+    const remove = createElement('button', '✕', 'att-row-delete');
+    remove.type = 'button';
+    remove.title = 'Энэ ирцийг устгах';
+    remove.setAttribute('aria-label', `${dateLabel(m.date)}-ны ирцийг устгах`);
+    remove.addEventListener('click', () => editMark(r, m.session_id, null));
+    const when = createElement('span', null, 'when');
+    when.append(`${dateLabel(m.date)}, ${WEEKDAYS[weekday(m.date)]}`);
+    const shift = sessionShift(m.session_id);
+    if (shift && shift !== r.shift) when.append(createElement('small', ` ${shift}`, 'att-row-shift'));
+    li.append(createElement('span', `${index + 1}.`, 'num'), when, select, remove);
+    return li;
+  }
+
+  // Хичээл, төлбөрийн тойм + ирцийн жагсаалт (засах боломжтой). Цонх ба профайлд хоёуланд ашиглана.
+  function lessonSections(r) {
     const info = lessonPack(r);
     const { packs, owed } = lessonHistory(r);
-    $('att-detail-title').textContent = r.child_name;
-    $('att-detail-who').textContent =
-      `${r.school_grade || ''} анги, ${r.shift} ээлж. Эцэг эх: ${r.parent_name || ''} ${r.parent_phone || ''}`.trim();
-
     const [payText, payKind] = payLine(info);
     const summary = createElement('div', null, 'att-detail-summary');
     summary.append(
-      createElement('span', `Төлсөн: ${packs.length} удаа, ${info.bought} хичээл`),
+      createElement('span', isExempt(r) ? 'Төлбөрөөс чөлөөлөгдсөн' : `Төлсөн: ${packs.length} удаа, ${info.bought} хичээл`),
       createElement('span', `Хичээллэсэн: ${info.used}`),
-      createElement('span', info.left >= 0 ? `Үлдсэн: ${info.left}` : `Өртэй: ${-info.left}`),
+      ...(isExempt(r) ? [] : [createElement('span', info.left >= 0 ? `Үлдсэн: ${info.left}` : `Өртэй: ${-info.left}`)]),
       createElement('span', payText, `pay-pill ${payKind}`),
     );
     if (info.left > 0 && info.lastLesson) {
@@ -1580,51 +1679,273 @@
     }
 
     const body = createElement('div', null, 'att-detail-packs');
-    if (packs.length === 0) {
-      body.append(createElement('p', 'Төлбөр бүртгэгдээгүй байна.', 'admin-hint'));
-    }
+    if (packs.length === 0 && !isExempt(r)) body.append(createElement('p', 'Төлбөр бүртгэгдээгүй байна.', 'admin-hint'));
     packs.forEach((pack, index) => {
       const p = pack.payment;
       const box = createElement('section', null, 'att-pack');
       box.append(
-        createElement(
-          'h4',
-          `${index + 1}-р төлбөр: ${dateLabel(p.paid_on || p.period_start)}, ${money(p.amount)}, ${pack.size} хичээл`,
-        ),
+        createElement('h4', `${index + 1}-р төлбөр: ${dateLabel(p.paid_on || p.period_start)}, ${money(p.amount)}, ${pack.size} хичээл`),
       );
       const list = createElement('ol', null, 'att-pack-list');
       for (let i = 0; i < pack.size; i += 1) {
         const m = pack.marks[i];
-        const li = createElement('li', null, m ? STATUS_CLASS[m.status] : 'is-left');
-        li.append(
-          createElement('span', `${i + 1}.`, 'num'),
-          createElement('span', m ? `${dateLabel(m.date)}, ${WEEKDAYS[weekday(m.date)]}` : '—', 'when'),
-          createElement('span', m ? `${STATUS_ICON[m.status]} ${m.status}` : 'Үлдсэн', 'what'),
-        );
-        list.append(li);
+        if (m) {
+          list.append(lessonRow(r, m, i));
+        } else {
+          const li = createElement('li', null, 'is-left');
+          li.append(createElement('span', `${i + 1}.`, 'num'), createElement('span', '—', 'when'), createElement('span', 'Үлдсэн', 'what'));
+          list.append(li);
+        }
       }
       box.append(list);
       body.append(box);
     });
     if (owed.length) {
       const box = createElement('section', null, 'att-pack is-owed');
-      box.append(createElement('h4', `Төлбөргүй бүртгэгдсэн ${owed.length} хичээл (дараагийн төлбөрөөс хасагдана)`));
+      box.append(
+        createElement(
+          'h4',
+          isExempt(r)
+            ? `Суусан ${owed.length} хичээл (төлбөрөөс чөлөөлөгдсөн)`
+            : `Төлбөргүй бүртгэгдсэн ${owed.length} хичээл (дараагийн төлбөрөөс хасагдана)`,
+        ),
+      );
       const list = createElement('ol', null, 'att-pack-list');
-      owed.forEach((m, i) => {
-        const li = createElement('li', null, STATUS_CLASS[m.status]);
-        li.append(
-          createElement('span', `${i + 1}.`, 'num'),
-          createElement('span', `${dateLabel(m.date)}, ${WEEKDAYS[weekday(m.date)]}`, 'when'),
-          createElement('span', `${STATUS_ICON[m.status]} ${m.status}`, 'what'),
-        );
-        list.append(li);
-      });
+      owed.forEach((m, i) => list.append(lessonRow(r, m, i)));
       box.append(list);
       body.append(box);
     }
-    $('att-detail-body').replaceChildren(summary, body);
-    detailDialog.showModal();
+    if (packs.length === 0 && owed.length === 0) body.append(createElement('p', 'Ирц бүртгэгдээгүй байна.', 'admin-hint'));
+    return [summary, body];
   }
+
+  function renderLessonDetail() {
+    const r = detailTarget;
+    if (!r) return;
+    $('att-detail-title').textContent = r.child_name;
+    $('att-detail-who').textContent =
+      `${r.school_grade || ''} анги, ${r.shift} ээлж. Эцэг эх: ${r.parent_name || ''} ${r.parent_phone || ''}`.trim();
+    $('att-detail-body').replaceChildren(...lessonSections(r));
+  }
+
+  // Ирцийг засах: status = null бол устгана.
+  function markError(text) {
+    $('att-detail-error').textContent = text;
+    $('prof-error').textContent = text;
+  }
+
+  async function editMark(r, sessionId, status) {
+    markError('');
+    if (!status) {
+      const ok = await confirmDelete(`${r.child_name}: ${dateLabel(sessionDate(sessionId))}-ны ирцийг устгах уу? Хичээл буцаж нэмэгдэнэ.`, {
+        title: 'Ирц устгах',
+        yes: 'Устгах',
+      });
+      if (!ok) return renderLessonDetail();
+    }
+    try {
+      if (status) {
+        await Backend.upsert('attendance', [{ session_id: sessionId, registration_id: r.id, status }], 'session_id,registration_id');
+        attendance = attendance.map((a) => (a.session_id === sessionId && a.registration_id === r.id ? { ...a, status } : a));
+      } else {
+        await Backend.removeWhere('attendance', `session_id=eq.${sessionId}&registration_id=eq.${r.id}`);
+        attendance = attendance.filter((a) => !(a.session_id === sessionId && a.registration_id === r.id));
+      }
+      showStatus(`${r.child_name}: ${dateLabel(sessionDate(sessionId))} — ${status || 'ирц устгагдлаа'}.`);
+    } catch (error) {
+      markError(error?.message || 'Хадгалж чадсангүй.');
+    }
+    renderLessonDetail();
+    renderAttendance({ keepScroll: true });
+    renderRegistrations();
+  }
+
+  // Мартсан ирцийг нэмэх (өдөр, ээлж сонгоно). Алдаа бол текст буцаана.
+  async function addMark(r, date, shift, status) {
+    if (!date) return 'Өдрөө сонгоно уу.';
+    const same = attendance.find((a) => a.registration_id === r.id && sessionDate(a.session_id) === date);
+    if (same) return `${dateLabel(date)}-нд ирц аль хэдийн бүртгэгдсэн байна. Жагсаалтаас засна уу.`;
+    try {
+      const session = await ensureSession(shift, date);
+      const rows = await Backend.upsert(
+        'attendance',
+        [{ session_id: session.id, registration_id: r.id, status }],
+        'session_id,registration_id',
+      );
+      attendance = attendance.concat(
+        rows.map((a) => ({ session_id: a.session_id, registration_id: a.registration_id, status: a.status })),
+      );
+      showStatus(`${r.child_name}: ${dateLabel(date)} — ${status} нэмэгдлээ.`);
+      return '';
+    } catch (error) {
+      return error?.message || 'Хадгалж чадсангүй.';
+    }
+  }
+
+  $('att-add-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const r = detailTarget;
+    if (!r) return;
+    markError('');
+    await withBusy($('att-add-save'), async () => {
+      markError(await addMark(r, $('att-add-date').value, $('att-add-shift').value, $('att-add-status').value));
+    });
+    renderLessonDetail();
+    renderAttendance({ keepScroll: true });
+    renderRegistrations();
+  });
+
+  $('registration-lessons').addEventListener('click', () => {
+    if (!registrationTarget) return;
+    $('registration-dialog').close();
+    openLessonDetail(registrationTarget);
+  });
+
+  /* Хүүхдийн профайл: бүх мэдээлэл, ирц, төлбөр нэг дор (зөвхөн админд) ------ */
+
+  const shiftOptions = (selected) =>
+    SHIFT_ORDER.map((shift) => {
+      const option = createElement('option', shift);
+      option.value = shift;
+      option.selected = shift === selected;
+      return option;
+    });
+
+  function openProfile(r) {
+    if (!r) return;
+    if (detailDialog.open) detailDialog.close();
+    profileTarget = r;
+    const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true');
+    if (active) profileReturnTab = active;
+    tabs.forEach((t) => ($(t.getAttribute('aria-controls')).hidden = true));
+    $('panel-profile').hidden = false;
+    $('prof-error').textContent = '';
+    $('prof-add-date').value = today();
+    $('prof-add-shift').replaceChildren(...shiftOptions(r.shift));
+    $('prof-add-status').value = 'Ирсэн';
+    if (location.hash !== `#ch=${r.ref_code}`) history.pushState(null, '', `#ch=${r.ref_code}`);
+    renderProfile();
+    window.scrollTo({ top: 0 });
+  }
+
+  function closeProfile({ fromHistory = false } = {}) {
+    if ($('panel-profile').hidden) return;
+    $('panel-profile').hidden = true;
+    profileTarget = null;
+    showPanel(profileReturnTab || $('tab-registrations'));
+    if (!fromHistory && location.hash.startsWith('#ch=')) history.pushState(null, '', location.pathname + location.search);
+  }
+
+  function profileFromHash() {
+    const match = location.hash.match(/^#ch=(CH\d+)$/);
+    if (!match) return closeProfile({ fromHistory: true });
+    const r = registrations.find((x) => x.ref_code === match[1]);
+    if (r) openProfile(r);
+  }
+  window.addEventListener('popstate', profileFromHash);
+
+  function infoRow(label, value) {
+    const row = createElement('div', null, 'prof-row');
+    row.append(createElement('dt', label));
+    const dd = createElement('dd');
+    if (value instanceof Node) dd.append(value);
+    else dd.textContent = value || '—';
+    row.append(dd);
+    return row;
+  }
+
+  function renderProfile() {
+    const r = profileTarget && registrations.find((x) => x.id === profileTarget.id);
+    if (!r) return;
+    profileTarget = r;
+    const info = lessonPack(r);
+
+    // Толгой
+    $('prof-name').textContent = r.child_name;
+    const meta = [`${r.school_grade || ''} анги`, `${r.shift} ээлж`, r.ref_code];
+    $('prof-meta').textContent = meta.join(' · ');
+    const status = $('prof-status');
+    status.textContent = r.status;
+    status.className = `prof-status ${r.status === 'Идэвхтэй' ? 'is-active' : r.status === 'Шинэ' ? 'is-new' : 'is-off'}`;
+    const call = $('prof-call');
+    call.hidden = !r.parent_phone;
+    if (r.parent_phone) call.href = `tel:+976${r.parent_phone}`;
+
+    // Хичээл
+    const lessons = createElement('div', null, 'prof-lessons');
+    const big = createElement('p', lessonNumberText(info), 'prof-big');
+    lessons.append(big);
+    if (info.bought > 0) lessons.append(lessonDots(info));
+    const [payText, payKind] = payLine(info);
+    lessons.append(createElement('span', payText, `pay-pill ${payKind}`));
+    if (!isExempt(r) && info.left > 0 && info.lastLesson) {
+      lessons.append(
+        createElement('p', `Үлдсэн хичээл ≈ ${dateLabel(info.lastLesson)} хүртэл. Дараагийн төлбөр ${dateLabel(info.nextPay)}-нээс өмнө.`, 'admin-hint'),
+      );
+    }
+    $('prof-lessons').replaceChildren(lessons);
+
+    // Мэдээлэл
+    const phone = r.parent_phone ? createElement('a', r.parent_phone) : null;
+    if (phone) phone.href = `tel:+976${r.parent_phone}`;
+    const dl = createElement('dl', null, 'prof-info');
+    dl.append(
+      infoRow('Анги', r.school_grade),
+      infoRow('Сургууль', r.school_type === '14' ? '14-р сургууль' : 'Бусад сургууль'),
+      infoRow('Төрсөн өдөр', r.birth_date ? `${dateLabel(r.birth_date)} (${ageOf(r.birth_date)} настай)` : ''),
+      infoRow('Ээлж', r.shift),
+      infoRow('Эцэг эх', r.parent_name),
+      infoRow('Утас', phone || ''),
+      infoRow('Шатрын туршлага', r.experience),
+      infoRow('Төлбөр', isExempt(r) ? 'Төлбөрөөс чөлөөлөгдсөн' : money(r.monthly_fee) + ' (8 хичээл)'),
+      infoRow('Бүртгүүлсэн', r.created_at ? dateLabel(r.created_at.slice(0, 10)) : ''),
+    );
+    $('prof-info').replaceChildren(dl);
+
+    // Тэмдэглэл
+    const notes = [];
+    if (r.note) notes.push(createElement('p', `Эцэг эхийн тэмдэглэл: ${r.note}`));
+    if (r.admin_note) notes.push(createElement('p', `Админ: ${r.admin_note}`));
+    if (!notes.length) notes.push(createElement('p', 'Тэмдэглэл алга.', 'admin-hint'));
+    $('prof-notes').replaceChildren(...notes);
+
+    // Ирц (засах боломжтой)
+    $('prof-attendance').replaceChildren(lessonSections(r)[1]);
+
+    // Төлбөрийн түүх
+    const paid = paymentsOf(r);
+    const list = createElement('ul', null, 'prof-payments');
+    if (!paid.length) list.append(createElement('li', isExempt(r) ? 'Төлбөрөөс чөлөөлөгдсөн.' : 'Төлбөр бүртгэгдээгүй.', 'admin-hint'));
+    paid.forEach((p, i) => {
+      const li = createElement('li');
+      li.append(
+        createElement('strong', `${i + 1}. ${dateLabel(p.paid_on || p.period_start)} — ${money(p.amount)}, ${p.lessons || LESSONS_PER_PAYMENT} хичээл`),
+      );
+      if (p.note || p.bank_ref) li.append(createElement('small', [p.bank_ref, p.note].filter(Boolean).join(' · ')));
+      if (i === paid.length - 1) {
+        li.append(createButton('Энэ төлбөрийг цуцлах', 'admin-button small is-danger', () => cancelPayment(r, p)));
+      }
+      list.append(li);
+    });
+    $('prof-payments').replaceChildren(list);
+  }
+
+  $('prof-back').addEventListener('click', () => closeProfile());
+  $('prof-edit').addEventListener('click', () => profileTarget && openRegistrationForm(profileTarget));
+  $('prof-pay').addEventListener('click', () => profileTarget && openPaymentForm(profileTarget));
+  $('prof-add-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const r = profileTarget;
+    if (!r) return;
+    markError('');
+    await withBusy($('prof-add-save'), async () => {
+      markError(await addMark(r, $('prof-add-date').value, $('prof-add-shift').value, $('prof-add-status').value));
+    });
+    renderAttendance({ keepScroll: true });
+    renderRegistrations();
+  });
+
+  $('att-detail-profile').addEventListener('click', () => detailTarget && openProfile(detailTarget));
 
   $('att-detail-pay').addEventListener('click', () => {
     if (!detailTarget) return;
@@ -1723,7 +2044,7 @@
     const session = sessionFor(attShift, date);
     const roll = rollFor(attShift, date);
     const unmarked = roll.filter((r) => !markOf(session, r));
-    const absentPaid = unmarked.filter((r) => boughtOf(r) > 0);
+    const absentPaid = unmarked.filter((r) => isExempt(r) || boughtOf(r) > 0);
     const skipped = unmarked.length - absentPaid.length;
     const present = marksOf(session).filter((a) => a.status === 'Ирсэн').length;
 
@@ -1887,7 +2208,10 @@
         const tr = document.createElement('tr');
         const name = createElement('th', null, 'journal-name');
         name.scope = 'row';
-        name.append(createElement('strong', r.child_name));
+        const open = createElement('button', r.child_name, 'prof-link');
+        open.type = 'button';
+        open.addEventListener('click', () => openProfile(r));
+        name.append(open);
         tr.append(name);
         let present = 0;
         shiftSessions.forEach((session) => {
@@ -1905,8 +2229,8 @@
         leftTd.append(
           createElement(
             'span',
-            boughtOf(r) === 0 ? 'Төлөөгүй' : left <= 0 ? 'Төлөх' : String(left),
-            `pay-pill ${boughtOf(r) === 0 || left <= 0 ? 'is-unpaid' : left <= LOW_LESSONS ? 'is-low' : 'is-paid'}`,
+            isExempt(r) ? 'Төлбөргүй' : boughtOf(r) === 0 ? 'Төлөөгүй' : left <= 0 ? 'Төлөх' : String(left),
+            `pay-pill ${isExempt(r) ? 'is-paid' : boughtOf(r) === 0 || left <= 0 ? 'is-unpaid' : left <= LOW_LESSONS ? 'is-low' : 'is-paid'}`,
           ),
         );
         tr.append(createElement('td', String(present), 'journal-sum'), leftTd);

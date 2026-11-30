@@ -224,6 +224,61 @@
         </section>
 
         <!-- Ирц -->
+        <section id="panel-profile" class="profile-panel" aria-labelledby="prof-name" hidden>
+          <div class="prof-head">
+            <button id="prof-back" class="admin-button small" type="button">← Буцах</button>
+            <div class="prof-title">
+              <h2 id="prof-name" class="as-h3"></h2>
+              <p id="prof-meta" class="admin-hint"></p>
+            </div>
+            <span id="prof-status" class="prof-status"></span>
+            <div class="prof-actions">
+              <a id="prof-call" class="admin-button small" href="#">Утасдах</a>
+              <button id="prof-edit" class="admin-button small" type="button">Мэдээлэл засах</button>
+              <button id="prof-pay" class="button gold small" type="button">Төлбөр бүртгэх</button>
+            </div>
+          </div>
+          <p id="prof-error" class="admin-status is-error" role="alert"></p>
+          <div class="prof-grid">
+            <section class="prof-card">
+              <h3>Хичээл, төлбөр</h3>
+              <div id="prof-lessons"></div>
+            </section>
+            <section class="prof-card">
+              <h3>Мэдээлэл</h3>
+              <div id="prof-info"></div>
+            </section>
+            <section class="prof-card prof-wide">
+              <h3>Ирц</h3>
+              <p class="admin-hint">Төлөвийг сольж, ✕-ээр устгаж болно. Өөрчлөлт шууд хадгалагдана.</p>
+              <div id="prof-attendance"></div>
+              <form id="prof-add-form" class="att-add" novalidate>
+                <h4>Ирц нэмэх</h4>
+                <div class="att-add-row">
+                  <label>Өдөр <input id="prof-add-date" type="date" required /></label>
+                  <label>Ээлж <select id="prof-add-shift"></select></label>
+                  <label>Төлөв
+                    <select id="prof-add-status">
+                      <option value="Ирсэн">✓ Ирсэн</option>
+                      <option value="Тасалсан">✗ Тасалсан</option>
+                      <option value="Чөлөөтэй">Ч Чөлөөтэй</option>
+                    </select>
+                  </label>
+                  <button id="prof-add-save" class="admin-button" type="submit">Нэмэх</button>
+                </div>
+              </form>
+            </section>
+            <section class="prof-card">
+              <h3>Төлбөрийн түүх</h3>
+              <div id="prof-payments"></div>
+            </section>
+            <section class="prof-card">
+              <h3>Тэмдэглэл</h3>
+              <div id="prof-notes"></div>
+            </section>
+          </div>
+        </section>
+
         <section id="panel-attendance" role="tabpanel" aria-labelledby="tab-attendance" hidden>
           <div class="att-mode" role="tablist" aria-label="Ирцийн харагдац">
             <button id="att-mode-mark" type="button" role="tab" aria-selected="true">Ирц бүртгэх</button>
@@ -622,9 +677,27 @@
       <div class="admin-form">
         <h2 id="att-detail-title" class="as-h3"></h2>
         <p id="att-detail-who" class="admin-hint"></p>
+        <p id="att-detail-error" class="admin-status is-error" role="alert"></p>
         <div id="att-detail-body"></div>
+        <form id="att-add-form" class="att-add" novalidate>
+          <h3 class="as-h4">Ирц нэмэх (мартсан бол)</h3>
+          <div class="att-add-row">
+            <label>Өдөр <input id="att-add-date" type="date" required /></label>
+            <label>Ээлж <select id="att-add-shift"></select></label>
+            <label>Төлөв
+              <select id="att-add-status">
+                <option value="Ирсэн">✓ Ирсэн</option>
+                <option value="Тасалсан">✗ Тасалсан</option>
+                <option value="Чөлөөтэй">Ч Чөлөөтэй</option>
+              </select>
+            </label>
+            <button id="att-add-save" class="admin-button" type="submit">Нэмэх</button>
+          </div>
+          <p class="admin-hint">Дээрх жагсаалтад ирц бүрийн төлөвийг сольж, ✕-ээр устгаж болно. Өөрчлөлт шууд хадгалагдана.</p>
+        </form>
         <div class="admin-actions">
           <button id="att-detail-pay" class="button gold" type="button">Төлбөр бүртгэх</button>
+          <button id="att-detail-profile" class="admin-button" type="button">Профайл нээх</button>
           <button class="admin-button" type="button" data-close-dialog>Хаах</button>
         </div>
       </div>
@@ -636,6 +709,33 @@
         <h2 id="registration-dialog-title" class="as-h3">Бүртгэл засах</h2>
         <p id="registration-who" class="admin-hint"></p>
         <p id="registration-form-error" class="admin-status is-error" role="alert"></p>
+
+        <div class="admin-grid">
+          <div>
+            <label for="edit-name">Хүүхдийн овог нэр</label>
+            <input id="edit-name" type="text" maxlength="120" required />
+          </div>
+          <div>
+            <label for="edit-grade">Анги</label>
+            <input id="edit-grade" type="text" maxlength="80" placeholder="1в" required />
+          </div>
+        </div>
+        <div class="admin-grid">
+          <div>
+            <label for="edit-birth">Төрсөн өдөр</label>
+            <input id="edit-birth" type="date" />
+          </div>
+          <div>
+            <label for="edit-phone">Утас</label>
+            <input id="edit-phone" type="tel" inputmode="numeric" maxlength="12" placeholder="99112233" />
+          </div>
+        </div>
+        <label for="edit-parent">Эцэг эхийн нэр</label>
+        <input id="edit-parent" type="text" maxlength="120" required />
+        <label class="edit-check">
+          <input id="edit-exempt" type="checkbox" />
+          Төлбөрөөс чөлөөлөгдсөн (багшийн хүүхэд гэх мэт)
+        </label>
 
         <div class="admin-grid">
           <div>
@@ -685,6 +785,7 @@
         <div class="admin-actions">
           <button id="registration-save" class="button gold" type="submit">Хадгалах</button>
           <button class="admin-button" type="button" data-close-dialog>Болих</button>
+          <button id="registration-lessons" class="admin-button" type="button">Ирц, төлбөр засах</button>
           <button id="registration-delete" class="admin-button is-danger" type="button">Бүртгэл устгах</button>
         </div>
       </form>

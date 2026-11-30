@@ -1908,3 +1908,244 @@ label.admin-button:has(+ input:focus-visible) {
     padding-left: 12px;
   }
 }
+
+/* Дэлгэрэнгүй цонхонд ирц засах */
+.att-pack-list li {
+  grid-template-columns: 28px 1fr auto auto;
+  align-items: center;
+}
+
+.att-pack-list li.is-left {
+  grid-template-columns: 28px 1fr auto;
+}
+
+.att-row-shift {
+  color: #a0520c;
+  font-size: 12px;
+}
+
+.att-row-status {
+  min-height: 34px;
+  padding: 2px 6px;
+  border: 1px solid #c9b89c;
+  border-radius: 8px;
+  background: var(--body);
+  font-size: 14px;
+}
+
+.att-row-delete {
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #b5462b;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.att-row-delete:hover {
+  border-color: #e3b7aa;
+  background: #fbebe6;
+}
+
+.att-add {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px dashed #c9b89c;
+  border-radius: 12px;
+}
+
+.att-add h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.att-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 10px;
+}
+
+.att-add-row label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.att-add-row input,
+.att-add-row select {
+  min-height: 38px;
+}
+
+.att-add .admin-hint {
+  margin: 8px 0 0;
+}
+
+.edit-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  font-weight: 600;
+}
+
+.edit-check input {
+  width: 20px;
+  height: 20px;
+}
+
+/* Хүүхдийн профайл ------------------------------------------------------- */
+
+.profile-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.prof-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.prof-title {
+  flex: 1 1 220px;
+}
+
+.prof-title h2 {
+  margin: 0;
+}
+
+.prof-title p {
+  margin: 2px 0 0;
+}
+
+.prof-status {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.prof-status.is-active { background: #dcefd8; color: #1f5a1c; }
+.prof-status.is-new { background: #e3ecf8; color: #24456e; }
+.prof-status.is-off { background: #eee5d8; color: #6b5a44; }
+
+.prof-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.prof-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.prof-card {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.prof-card h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.prof-wide {
+  grid-column: 1 / -1;
+}
+
+.prof-lessons {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.prof-big {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.prof-info {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.prof-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 8px;
+}
+
+.prof-row dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.prof-row dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.prof-payments {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prof-payments li {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.prof-payments small {
+  color: var(--muted);
+}
+
+.prof-card .att-detail-packs {
+  max-height: none;
+}
+
+.prof-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #c9b89c;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.prof-link:hover {
+  color: var(--accent, #8a5a14);
+}
+
+@media (max-width: 720px) {
+  .prof-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .prof-row {
+    grid-template-columns: 110px 1fr;
+  }
+}
+
+.profile-panel[hidden] {
+  display: none;
+}
