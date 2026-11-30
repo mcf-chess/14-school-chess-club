@@ -149,6 +149,8 @@
     $('att-grid').replaceChildren();
     $('att-shift-tabs').replaceChildren();
     $('reg-rows').replaceChildren();
+    $('removed-rows').replaceChildren();
+    $('left-rows').replaceChildren();
     $('shift-tabs').replaceChildren();
     $('panel-profile').hidden = true;
     profileTarget = null;
@@ -158,7 +160,7 @@
 
   /* Хэсэг солих (Тамирчид / Амжилт) ---------------------------------------- */
 
-  const tabs = [$('tab-athletes'), $('tab-achievements'), $('tab-registrations'), $('tab-attendance')];
+  const tabs = [$('tab-athletes'), $('tab-achievements'), $('tab-registrations'), $('tab-attendance'), $('tab-removed')];
   let profileTarget = null; // нээлттэй профайлын хүүхэд
   let profileReturnTab = null;
 
@@ -959,6 +961,7 @@
 
   function renderRegistrations() {
     renderShiftTabs();
+    renderRemoved();
     const visible = visibleRegistrations();
     const query = $('reg-search').value.trim();
 
@@ -1025,6 +1028,165 @@
     );
     if (profileTarget && !$('panel-profile').hidden) renderProfile();
   }
+
+  /* Хасагдсан хүүхдүүд ----------------------------------------------------- */
+
+  const UNPAID_REASON = 'Төлбөр баталгаажаагүй';
+  const isUnpaidRemoved = (r) => r.status === 'Гарсан' && r.removed_reason === UNPAID_REASON;
+  // Төлбөр огт төлөөгүй, нэг ч ирцгүй, төлбөрөөс чөлөөлөгдөөгүй идэвхтэй бүртгэл.
+  const sweepCandidates = () =>
+    registrations.filter(
+      (r) => (r.status === 'Шинэ' || r.status === 'Идэвхтэй') && !isExempt(r) && boughtOf(r) === 0 && usedOf(r) === 0,
+    );
+  const seatsTaken = (shift) => registrations.filter((r) => r.shift === shift && r.status !== 'Гарсан').length;
+
+  function removedRow(r, i, extra, actions) {
+    const tr = document.createElement('tr');
+    const name = document.createElement('td');
+    const open = createElement('button', r.child_name, 'prof-link');
+    open.type = 'button';
+    open.title = 'Профайл нээх';
+    open.addEventListener('click', () => openProfile(r));
+    name.append(open, createElement('small', `${r.ref_code} · бүртгүүлсэн ${dateLabel(r.created_at)}`));
+    const phone = document.createElement('td');
+    if (r.parent_phone) {
+      const link = createElement('a', r.parent_phone);
+      link.href = 'tel:+976' + r.parent_phone;
+      phone.append(link);
+    } else {
+      phone.append(createElement('span', 'Утасгүй', 'muted'));
+    }
+    if (r.parent_name) phone.append(createElement('small', r.parent_name));
+    const act = createElement('td', null, 'reg-actions');
+    act.append(...actions);
+    tr.append(
+      createElement('td', String(i + 1), 'reg-num'),
+      name,
+      createElement('td', r.school_grade || ''),
+      createElement('td', r.shift || ''),
+      phone,
+      extra,
+      act,
+    );
+    return tr;
+  }
+
+  function emptyRow(text) {
+    const tr = document.createElement('tr');
+    const td = createElement('td', text, 'reg-empty');
+    td.colSpan = 7;
+    tr.append(td);
+    return tr;
+  }
+
+  function renderRemoved() {
+    const query = $('removed-search').value.trim().toLowerCase();
+    const match = (r) =>
+      !query || [r.child_name, r.parent_name, r.parent_phone, r.ref_code].some((v) => (v || '').toLowerCase().includes(query));
+    const order = (a, b) =>
+      SHIFT_ORDER.indexOf(a.shift) - SHIFT_ORDER.indexOf(b.shift) || byName(a, b);
+
+    const unpaid = registrations.filter((r) => isUnpaidRemoved(r) && match(r)).sort(order);
+    const other = registrations.filter((r) => r.status === 'Гарсан' && !isUnpaidRemoved(r) && match(r)).sort(order);
+    const total = registrations.filter(isUnpaidRemoved).length;
+    const waiting = sweepCandidates().length;
+
+    $('removed-count').textContent =
+      `Төлбөр баталгаажаагүй учраас хасагдсан: ${total} хүүхэд. ` +
+      (waiting ? `Одоо төлбөр төлөөгүй, ирцгүй ${waiting} хүүхэд бүртгэлтэй байна.` : 'Төлөөгүй, ирцгүй идэвхтэй хүүхэд алга.');
+    $('removed-sweep').disabled = waiting === 0;
+
+    $('removed-rows').replaceChildren(
+      ...(unpaid.length
+        ? unpaid.map((r, i) => {
+            const when = document.createElement('td');
+            when.append(
+              createElement('span', 'Төлбөр баталгаажаагүй', 'pay-pill is-unpaid'),
+              createElement('small', r.removed_on ? dateLabel(r.removed_on) : ''),
+            );
+            return removedRow(r, i, when, [
+              createButton('Буцааж оруулах', 'button gold small', () => restoreRegistration(r)),
+            ]);
+          })
+        : [emptyRow(query ? 'Хайлтад тохирох хүүхэд олдсонгүй.' : 'Төлбөрөөс болж хасагдсан хүүхэд алга.')]),
+    );
+
+    $('left-rows').replaceChildren(
+      ...(other.length
+        ? other.map((r, i) => {
+            const note = document.createElement('td');
+            note.append(
+              createElement('span', r.removed_reason || 'Гарсан', 'pay-pill'),
+              createElement('small', r.admin_note || ''),
+            );
+            return removedRow(r, i, note, [
+              createButton('Буцааж оруулах', 'admin-button small', () => restoreRegistration(r)),
+            ]);
+          })
+        : [emptyRow(query ? 'Хайлтад тохирох хүүхэд олдсонгүй.' : 'Бусад шалтгаанаар гарсан хүүхэд алга.')]),
+    );
+  }
+
+  async function restoreRegistration(r) {
+    const taken = seatsTaken(r.shift);
+    if (taken >= SHIFT_CAPACITY) {
+      return showError(
+        new Error(`${r.shift} ээлж дүүрсэн (${taken}/${SHIFT_CAPACITY}). Эхлээд өөр ээлж сонгож «Засах»-аас шилжүүлнэ үү.`),
+      );
+    }
+    const ok = await confirmDelete(
+      `${r.child_name}-г ${r.shift} ээлжид буцааж оруулах уу? Одоо ${taken}/${SHIFT_CAPACITY} хүүхэдтэй.`,
+      { title: 'Буцааж оруулах уу?', yes: 'Тийм, оруулах' },
+    );
+    if (!ok) return;
+    try {
+      Object.assign(
+        r,
+        await Backend.update('registrations', r.id, { status: 'Шинэ', removed_reason: null, removed_on: null }),
+      );
+      showStatus(`${r.child_name} ${r.shift} ээлжид буцаж орлоо.`);
+      renderRegistrations();
+      renderAttendance();
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  $('removed-search').addEventListener('input', renderRemoved);
+  $('removed-sweep').addEventListener('click', async () => {
+    const list = sweepCandidates();
+    if (!list.length) return;
+    const ok = await confirmDelete(
+      `Төлбөр төлөөгүй, нэг ч хичээлд ирээгүй ${list.length} хүүхдийг бүртгэлээс хасах уу? ` +
+        `Тэд «Хасагдсан» хэсэгт үлдэх ба дараа нь буцааж оруулж болно: ` +
+        list.map((r) => r.child_name).sort((a, b) => a.localeCompare(b, 'mn')).join(', '),
+      { title: 'Бүртгэлээс хасах уу?', yes: 'Тийм, хасах' },
+    );
+    if (!ok) return;
+    await withBusy($('removed-sweep'), async () => {
+      let done = 0;
+      try {
+        for (const r of list) {
+          const note = [r.admin_note, `${today()}: төлбөр баталгаажаагүй тул хасав`].filter(Boolean).join(' | ');
+          Object.assign(
+            r,
+            await Backend.update('registrations', r.id, {
+              status: 'Гарсан',
+              removed_reason: UNPAID_REASON,
+              removed_on: today(),
+              admin_note: note,
+            }),
+          );
+          done += 1;
+        }
+        showStatus(`${done} хүүхдийг бүртгэлээс хаслаа.`);
+      } catch (error) {
+        showError(error);
+      }
+      renderRegistrations();
+      renderAttendance();
+    });
+  });
 
   $('reg-search').addEventListener('input', renderRegistrations);
   $('reg-unpaid').addEventListener('change', renderRegistrations);
@@ -1202,6 +1364,9 @@
             start_date: $('edit-start').value,
             status: $('edit-status').value,
             admin_note: emptyToNull($('edit-note').value),
+            ...($('edit-status').value === 'Гарсан'
+              ? registrationTarget.status === 'Гарсан' ? {} : { removed_reason: 'Бусад', removed_on: today() }
+              : { removed_reason: null, removed_on: null }),
           }),
         );
         registrationDialog.close();

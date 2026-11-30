@@ -589,3 +589,13 @@ alter table public.registrations alter column birth_date drop not null;
 -- 12. Төлбөрөөс чөлөөлөгдсөн хүүхэд (багшийн хүүхэд), утас заавал биш (2026-11-29).
 alter table public.registrations add column if not exists fee_exempt boolean not null default false;
 alter table public.registrations alter column parent_phone drop not null;
+
+-- 13. Бүртгэлээс хасагдсан шалтгаан (2026-12-01). Анги дүүрсэн тул төлбөрөө баталгаажуулаагүй,
+-- ирцгүй хүүхдийг status='Гарсан', removed_reason='Төлбөр баталгаажаагүй' болгож хасна.
+-- Админы «Хасагдсан» хуудаснаас харж, буцааж оруулна.
+alter table public.registrations
+  add column if not exists removed_reason text,
+  add column if not exists removed_on date;
+alter table public.registrations drop constraint if exists registrations_removed_reason_check;
+alter table public.registrations add constraint registrations_removed_reason_check
+  check (removed_reason is null or removed_reason in ('Төлбөр баталгаажаагүй', 'Өөрөө гарсан', 'Давхар бүртгэл', 'Бусад'));

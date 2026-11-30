@@ -2149,3 +2149,14 @@ label.admin-button:has(+ input:focus-visible) {
 .profile-panel[hidden] {
   display: none;
 }
+
+/* Хасагдсан хүүхдүүд */
+#panel-removed > h2 {
+  margin: 0 0 0.25rem;
+}
+#panel-removed .removed-other-title {
+  margin-top: 2rem;
+}
+#panel-removed .pay-pill {
+  white-space: nowrap;
+}

@@ -155,6 +155,16 @@
           >
             Ирц
           </button>
+          <button
+            id="tab-removed"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-removed"
+            tabindex="-1"
+          >
+            Хасагдсан
+          </button>
         </div>
 
         <!-- Тамирчид -->
@@ -221,6 +231,55 @@
             Нэг төлбөр 8 хичээл. Ирсэн, тасалсан, чөлөөтэй аль нь ч бай ирц бүртгэсэн хичээл бүр
             тоологдоно. 2 ба түүнээс цөөн хичээл үлдвэл «Төлбөр» товч гарна.
           </p>
+        </section>
+
+        <!-- Хасагдсан -->
+        <section id="panel-removed" role="tabpanel" aria-labelledby="tab-removed" hidden>
+          <h2 class="as-h3">Төлбөр баталгаажаагүй учраас бүртгэлээс хасагдсан</h2>
+          <p class="admin-hint">
+            Анги дүүрсэн тул хугацаандаа төлбөрөө баталгаажуулаагүй, хичээлд ирээгүй хүүхдийг бүртгэлээс
+            хасаж, суудлыг нь дараагийн хүүхдэд чөлөөлсөн. Эцэг эх нь төлбөрөө төлвөл «Буцааж оруулах»
+            дарна (ээлжид сул суудал байх ёстой).
+          </p>
+          <div class="reg-toolbar">
+            <input id="removed-search" type="search" placeholder="Нэр, утсаар хайх" aria-label="Хасагдсан хүүхэд хайх" />
+            <button id="removed-sweep" class="admin-button" type="button">Төлөөгүй, ирцгүй хүүхдийг хасах</button>
+          </div>
+          <p id="removed-count" class="admin-hint"></p>
+          <div class="reg-table-wrap">
+            <table class="reg-table">
+              <thead>
+                <tr>
+                  <th scope="col">№</th>
+                  <th scope="col">Хүүхэд</th>
+                  <th scope="col">Анги</th>
+                  <th scope="col">Ээлж</th>
+                  <th scope="col">Утас</th>
+                  <th scope="col">Хасагдсан</th>
+                  <th scope="col"><span class="visually-hidden">Үйлдэл</span></th>
+                </tr>
+              </thead>
+              <tbody id="removed-rows"></tbody>
+            </table>
+          </div>
+
+          <h2 class="as-h3 removed-other-title">Бусад шалтгаанаар гарсан</h2>
+          <div class="reg-table-wrap">
+            <table class="reg-table">
+              <thead>
+                <tr>
+                  <th scope="col">№</th>
+                  <th scope="col">Хүүхэд</th>
+                  <th scope="col">Анги</th>
+                  <th scope="col">Ээлж</th>
+                  <th scope="col">Утас</th>
+                  <th scope="col">Тэмдэглэл</th>
+                  <th scope="col"><span class="visually-hidden">Үйлдэл</span></th>
+                </tr>
+              </thead>
+              <tbody id="left-rows"></tbody>
+            </table>
+          </div>
         </section>
 
         <!-- Ирц -->
