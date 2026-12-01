@@ -44,7 +44,7 @@ const CLUB = {
     Ээлжүүд. grades: аль ангийн хүүхэд бүртгүүлж болох. Ээлж бүрт capacity хүүхэд
     (сервер дээрх shift_capacity() функцтэй ижил байх ёстой).
   */
-  capacity: 26,
+  capacity: 22,
   slots: [
     { start: '10:00', end: '11:00', who: '1-р анги', grades: [1] },
     { start: '11:00', end: '12:00', who: '1–2-р анги', grades: [1, 2] },

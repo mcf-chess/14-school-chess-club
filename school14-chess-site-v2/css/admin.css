@@ -2160,3 +2160,28 @@ label.admin-button:has(+ input:focus-visible) {
 #panel-removed .pay-pill {
   white-space: nowrap;
 }
+
+/* Зөвхөн «Ирсэн» бүртгэнэ (2026-12-01) */
+span.att-row-status {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: #1f5a1c;
+  font-weight: 600;
+}
+:root[data-theme='dark'] span.att-row-status {
+  color: #a9c98f;
+}
+.att-pack.is-missed {
+  border-style: dashed;
+}
+.att-pack.is-missed .att-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.att-legend .att-date-chip {
+  font-style: normal;
+}

@@ -228,8 +228,8 @@
             </table>
           </div>
           <p class="admin-hint">
-            Нэг төлбөр 8 хичээл. Ирсэн, тасалсан, чөлөөтэй аль нь ч бай ирц бүртгэсэн хичээл бүр
-            тоологдоно. 2 ба түүнээс цөөн хичээл үлдвэл «Төлбөр» товч гарна.
+            Нэг төлбөр 8 хичээл. Зөвхөн ирсэн хичээл тоологдоно: хүүхэд 8 удаа ирсний дараа дараагийн
+            төлбөр болно. 2 ба түүнээс цөөн хичээл үлдвэл «Төлбөр» товч гарна.
           </p>
         </section>
 
@@ -309,20 +309,14 @@
             </section>
             <section class="prof-card prof-wide">
               <h3>Ирц</h3>
-              <p class="admin-hint">Төлөвийг сольж, ✕-ээр устгаж болно. Өөрчлөлт шууд хадгалагдана.</p>
+              <p class="admin-hint">Андуурсан ирцийг ✕-ээр устгана. Ирээгүй өдрүүд зөвхөн мэдээлэл, хичээлээс хасагдахгүй.</p>
               <div id="prof-attendance"></div>
               <form id="prof-add-form" class="att-add" novalidate>
                 <h4>Ирц нэмэх</h4>
                 <div class="att-add-row">
                   <label>Өдөр <input id="prof-add-date" type="date" required /></label>
                   <label>Ээлж <select id="prof-add-shift"></select></label>
-                  <label>Төлөв
-                    <select id="prof-add-status">
-                      <option value="Ирсэн">✓ Ирсэн</option>
-                      <option value="Тасалсан">✗ Тасалсан</option>
-                      <option value="Чөлөөтэй">Ч Чөлөөтэй</option>
-                    </select>
-                  </label>
+                  <input id="prof-add-status" type="hidden" value="Ирсэн" />
                   <button id="prof-add-save" class="admin-button" type="submit">Нэмэх</button>
                 </div>
               </form>
@@ -361,15 +355,14 @@
           <h2 class="att-step"><span>3</span> Ирсэн хүүхдийн нэр дээр дарна</h2>
           <div class="att-howto">
             <p>
-              Нэр дээр дармагц <b>«Ирсэн»</b> болж шууд хадгалагдана. Андуурвал дахин дарна. Чөлөө авсан
-              хүүхдэд «Чөлөө» товчийг дарна. Өөр ээлжийн хүүхэд ирсэн бол нэрээр нь хайгаад дарна.
+              Нэр дээр дармагц <b>«Ирсэн»</b> болж шууд хадгалагдана. Андуурвал дахин дарна. Ирээгүй хүүхдэд
+              юу ч дарахгүй. Өөр ээлжийн хүүхэд ирсэн бол нэрээр нь хайгаад дарна.
             </p>
             <p class="att-legend">
-              Нэг төлбөр = 8 хичээл. Ирсэн, тасалсан, чөлөөтэй аль нь ч бүртгэгдвэл 8-аас 1 хасагдана.
+              Нэг төлбөр = 8 удаа ирэх. Зөвхөн ирсэн өдөр 8-аас 1 хасагдана. Ирээгүй өдөр тоологдохгүй.
               <span><i class="dot-inline is-present"></i> ирсэн</span>
-              <span><i class="dot-inline is-absent"></i> тасалсан</span>
-              <span><i class="dot-inline is-excused"></i> чөлөөтэй</span>
               <span><i class="dot-inline"></i> үлдсэн</span>
+              <span><i class="att-date-chip is-absent">✗</i> ирээгүй өдөр</span>
             </p>
           </div>
 
@@ -390,8 +383,8 @@
             <button id="att-finish" class="button gold" type="button">Хичээл дуусгах</button>
           </div>
           <p class="admin-hint">
-            «Хичээл дуусгах» нь ирц бүртгэгдээгүй, төлбөр төлсөн хүүхдүүдийг «Тасалсан» болгоно (8 хичээлээс
-            хасагдана). Төлбөр төлөөгүй хүүхдийн ирцийг бүртгэхгүй. Бүртгэлгүй хүүхэд ирвэл эцэг эхээр нь
+            «Хичээл дуусгах» нь хэн ирсэн, хэн ирээгүйг нэгтгэж харуулна. Ирээгүй хүүхдийн хичээл
+            хасагдахгүй. Бүртгэлгүй хүүхэд ирвэл эцэг эхээр нь
             school14chess.com-оор бүртгүүлүүлнэ.
             <button id="att-delete" class="link-button" type="button" hidden>Энэ хичээлийн ирцийг бүхэлд нь устгах</button>
           </p>
@@ -404,8 +397,7 @@
             <div id="att-journal-shifts" class="shift-tabs" role="tablist" aria-label="Ээлж"></div>
             <div class="att-legend">
               <span><i class="mark is-present">✓</i> Ирсэн</span>
-              <span><i class="mark is-absent">✗</i> Тасалсан</span>
-              <span><i class="mark is-excused">Ч</i> Чөлөөтэй</span>
+              <span><i class="mark is-absent">✗</i> Ирээгүй (тоологдохгүй)</span>
               <span><i class="mark is-none">·</i> Тухайн үед бүртгэлгүй</span>
             </div>
             <div class="reg-table-wrap journal-wrap">
@@ -743,16 +735,10 @@
           <div class="att-add-row">
             <label>Өдөр <input id="att-add-date" type="date" required /></label>
             <label>Ээлж <select id="att-add-shift"></select></label>
-            <label>Төлөв
-              <select id="att-add-status">
-                <option value="Ирсэн">✓ Ирсэн</option>
-                <option value="Тасалсан">✗ Тасалсан</option>
-                <option value="Чөлөөтэй">Ч Чөлөөтэй</option>
-              </select>
-            </label>
+                  <input id="att-add-status" type="hidden" value="Ирсэн" />
             <button id="att-add-save" class="admin-button" type="submit">Нэмэх</button>
           </div>
-          <p class="admin-hint">Дээрх жагсаалтад ирц бүрийн төлөвийг сольж, ✕-ээр устгаж болно. Өөрчлөлт шууд хадгалагдана.</p>
+          <p class="admin-hint">Андуурсан ирцийг дээрх жагсаалтаас ✕-ээр устгана. Өөрчлөлт шууд хадгалагдана.</p>
         </form>
         <div class="admin-actions">
           <button id="att-detail-pay" class="button gold" type="button">Төлбөр бүртгэх</button>

@@ -75,7 +75,7 @@
   /* Ээлж: ангиас хамаарч сонголт гарна, ээлж бүрт CLUB.capacity хүүхэд ------- */
 
   const slots = (club.slots || []).map((slot) => ({ ...slot, shift: `${slot.start}–${slot.end}` }));
-  const capacity = club.capacity || 26;
+  const capacity = club.capacity || 22;
   const shiftBox = $('reg-shifts');
   const gradeSelect = $('reg-grade-num');
   shiftBox.classList.add('shifts');

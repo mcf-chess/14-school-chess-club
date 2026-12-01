@@ -200,7 +200,7 @@
       Backend.list('registrations', 'select=*&order=created_at.desc'),
       Backend.list('payments', 'select=*&order=confirmed_at.asc'),
       Backend.list('class_sessions', 'select=*&order=class_date.asc'),
-      Backend.list('attendance', 'select=session_id,registration_id,status'),
+      Backend.list('attendance', 'select=session_id,registration_id,status&status=eq.Ирсэн'),
     ]);
     renderAthletes();
     renderAchievementFilter();
@@ -848,7 +848,7 @@
   const SHIFT_ORDER = (typeof CLUB !== 'undefined' && CLUB.slots?.length
     ? CLUB.slots.map((slot) => `${slot.start}–${slot.end}`)
     : ['10:00–11:00', '11:00–12:00', '12:00–13:30', '14:00–16:00']);
-  const SHIFT_CAPACITY = (typeof CLUB !== 'undefined' && CLUB.capacity) || 26;
+  const SHIFT_CAPACITY = (typeof CLUB !== 'undefined' && CLUB.capacity) || 22;
   // 2026-11-28-ны хичээл хуучин хуваариар (10:00–11:30 гэх мэт) бүртгэгдсэн. Журналд огноогоор нь харуулна.
   const isLegacySession = (session) => !SHIFT_ORDER.includes(session.shift);
 
@@ -1467,8 +1467,8 @@
 
   /*
     Ирц бүртгэх: ирсэн хүүхдийн нэр дээр дарахад тэр даруй хадгалагдана (хадгалах товчгүй).
-    «Хичээл дуусгах» нь ирц бүртгэгдээгүй, төлбөр төлсөн хүүхдийг «Тасалсан» болгоно.
-    Төлбөр төлөөгүй, ирээгүй хүүхдийн ирцийг бүртгэхгүй (хичээлдээ эхлээгүй гэж үзнэ).
+    Зөвхөн ирсэн өдрийг бүртгэнэ: 8 удаа ирсний дараа дараагийн төлбөр болно. Ирээгүй өдрийг
+    бичихгүй; хичээл болсон ч ирц байхгүй өдрийг «ирээгүй» гэж харуулна (тоологдохгүй).
   */
   const FIRST_CLASS = '2026-11-28'; // Анхны хичээл (Бямба)
   const WEEKDAYS = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
@@ -1552,8 +1552,8 @@
   }
 
   // 8 хичээлийн явц ---------------------------------------------------------
-  const STATUS_CLASS = { Ирсэн: 'is-present', Тасалсан: 'is-absent', Чөлөөтэй: 'is-excused' };
-  const STATUS_ICON = { Ирсэн: '✓', Тасалсан: '✗', Чөлөөтэй: 'Ч' };
+  const STATUS_CLASS = { Ирсэн: 'is-present' };
+  const STATUS_ICON = { Ирсэн: '✓' };
   const sessionDate = (id) => (sessions.find((x) => x.id === id) || {}).class_date || '';
 
   // Хүүхдийн бүх ирц огноогоор, төлбөр бүрийн багцад хуваасан.
@@ -1569,6 +1569,18 @@
       i += pack.size;
     }
     return { marks, packs, owed: marks.slice(i) };
+  }
+
+  // Хичээл болсон ч хүүхэд ирээгүй өдрүүд. Зөвхөн мэдээлэл: 8 хичээлээс хасагдахгүй.
+  function absentDays(r) {
+    const start = String(r.start_date || r.created_at || '').slice(0, 10);
+    const came = new Set(attendance.filter((a) => a.registration_id === r.id).map((a) => sessionDate(a.session_id)));
+    const held = new Set();
+    sessions.forEach((x) => {
+      if (x.shift !== r.shift && !isLegacySession(x)) return;
+      if (attendance.some((a) => a.session_id === x.id)) held.add(x.class_date);
+    });
+    return [...held].filter((d) => d >= start && d <= today() && !came.has(d)).sort();
   }
 
   // Одоогийн багц: хэд дэх хичээл, хэд үлдсэн, ойролцоогоор хэзээ дуусах.
@@ -1739,20 +1751,20 @@
     main.append(check, text);
     main.addEventListener('click', () => saveMark(r, status === 'Ирсэн' ? null : 'Ирсэн'));
 
-    const leave = createElement('button', 'Чөлөө', 'att-leave');
-    leave.type = 'button';
-    leave.setAttribute('aria-pressed', String(status === 'Чөлөөтэй'));
-    leave.setAttribute('aria-label', `${r.child_name}: чөлөөтэй`);
-    leave.addEventListener('click', () => saveMark(r, status === 'Чөлөөтэй' ? null : 'Чөлөөтэй'));
-
     // Доод мөр: энэ багцад ирсэн өдрүүд + дэлгэрэнгүй
     const foot = createElement('div', null, 'att-tile-foot');
     const days = createElement('span', null, 'att-dates');
     const shown = info.bought === 0 ? lessonHistory(r).owed.slice(-8) : info.packMarks;
-    if (shown.length) {
+    const missed = absentDays(r).filter((d) => d !== attDate.value).slice(-4);
+    if (shown.length || missed.length) {
       shown.forEach((m) => {
-        const chip = createElement('span', `${shortDate(m.date)} ${STATUS_ICON[m.status]}`, `att-date-chip ${STATUS_CLASS[m.status]}`);
-        chip.title = `${dateLabel(m.date)}: ${m.status}`;
+        const chip = createElement('span', `${shortDate(m.date)} ✓`, 'att-date-chip is-present');
+        chip.title = `${dateLabel(m.date)}: ирсэн`;
+        days.append(chip);
+      });
+      missed.forEach((d) => {
+        const chip = createElement('span', `${shortDate(d)} ✗`, 'att-date-chip is-absent');
+        chip.title = `${dateLabel(d)}: ирээгүй (тоологдохгүй)`;
         days.append(chip);
       });
     } else {
@@ -1766,7 +1778,7 @@
 
     if (pending.has(r.id)) tile.classList.add('is-saving');
     const top = createElement('div', null, 'att-tile-top');
-    top.append(main, leave);
+    top.append(main);
     tile.append(top, foot);
     return tile;
   }
@@ -1775,7 +1787,6 @@
 
   const detailDialog = $('att-detail');
   let detailTarget = null;
-  const MARK_STATUSES = ['Ирсэн', 'Тасалсан', 'Чөлөөтэй'];
   const sessionShift = (id) => (sessions.find((x) => x.id === id) || {}).shift || '';
 
   function openLessonDetail(r) {
@@ -1798,16 +1809,7 @@
   // Нэг ирцийн мөр: огноо, ээлж, төлөв сонгох, устгах.
   function lessonRow(r, m, index) {
     const li = createElement('li', null, STATUS_CLASS[m.status]);
-    const select = document.createElement('select');
-    select.className = 'att-row-status';
-    select.setAttribute('aria-label', `${dateLabel(m.date)}: төлөв`);
-    MARK_STATUSES.forEach((status) => {
-      const option = createElement('option', `${STATUS_ICON[status]} ${status}`);
-      option.value = status;
-      option.selected = status === m.status;
-      select.append(option);
-    });
-    select.addEventListener('change', () => editMark(r, m.session_id, select.value));
+    const what = createElement('span', '✓ Ирсэн', 'what att-row-status');
     const remove = createElement('button', '✕', 'att-row-delete');
     remove.type = 'button';
     remove.title = 'Энэ ирцийг устгах';
@@ -1817,7 +1819,7 @@
     when.append(`${dateLabel(m.date)}, ${WEEKDAYS[weekday(m.date)]}`);
     const shift = sessionShift(m.session_id);
     if (shift && shift !== r.shift) when.append(createElement('small', ` ${shift}`, 'att-row-shift'));
-    li.append(createElement('span', `${index + 1}.`, 'num'), when, select, remove);
+    li.append(createElement('span', `${index + 1}.`, 'num'), when, what, remove);
     return li;
   }
 
@@ -1881,6 +1883,15 @@
       body.append(box);
     }
     if (packs.length === 0 && owed.length === 0) body.append(createElement('p', 'Ирц бүртгэгдээгүй байна.', 'admin-hint'));
+    const missed = absentDays(r);
+    if (missed.length) {
+      const box = createElement('section', null, 'att-pack is-missed');
+      box.append(createElement('h4', `Ирээгүй өдрүүд: ${missed.length} (хичээлээс хасагдахгүй)`));
+      const chips = createElement('p', null, 'att-dates');
+      missed.forEach((d) => chips.append(createElement('span', `${dateLabel(d)}, ${WEEKDAYS[weekday(d)]}`, 'att-date-chip is-absent')));
+      box.append(chips);
+      body.append(box);
+    }
     return [summary, body];
   }
 
@@ -2156,20 +2167,19 @@
 
     // Тоолуур
     const marks = marksOf(session);
-    const count = (s) => marks.filter((a) => a.status === s).length;
-    const unmarked = roll.filter((r) => !markOf(session, r)).length;
+    const cameHere = roll.filter((r) => markOf(session, r)).length;
+    const unmarked = roll.length - cameHere;
     $('att-counts').replaceChildren(
       ...[
-        ['Ирсэн', count('Ирсэн')],
-        ['Чөлөөтэй', count('Чөлөөтэй')],
-        ['Тасалсан', count('Тасалсан')],
+        ['Ирсэн', marks.length],
+        ['Ирээгүй', unmarked],
       ].map(([label, n]) => {
         const chip = createElement('span', null, 'att-count');
         chip.dataset.status = label;
         chip.append(createElement('strong', String(n)), ` ${label}`);
         return chip;
       }),
-      createElement('span', `Тэмдэглээгүй ${unmarked}, нийт ${roll.length}`, 'att-total'),
+      createElement('span', `Нийт ${roll.length}`, 'att-total'),
     );
 
     const visible = roll.filter(match);
@@ -2203,51 +2213,19 @@
     renderAttendance();
   });
 
-  // Хичээл дуусгах: ирц бүртгэгдээгүй, төлбөр төлсөн хүүхдийг «Тасалсан» болгоно.
-  $('att-finish').addEventListener('click', async () => {
+  // Хичээл дуусгах: хэн ирсэн, хэн ирээгүйг нэгтгэнэ. Ирээгүй хүүхдийн хичээл хасагдахгүй.
+  $('att-finish').addEventListener('click', () => {
     const date = attDate.value;
     const session = sessionFor(attShift, date);
     const roll = rollFor(attShift, date);
-    const unmarked = roll.filter((r) => !markOf(session, r));
-    const absentPaid = unmarked.filter((r) => isExempt(r) || boughtOf(r) > 0);
-    const skipped = unmarked.length - absentPaid.length;
-    const present = marksOf(session).filter((a) => a.status === 'Ирсэн').length;
-
-    if (absentPaid.length === 0) {
-      setState(
-        `Ирсэн ${present}. Тэмдэглээгүй, төлбөр төлсөн хүүхэд алга` + (skipped ? ` (төлбөр төлөөгүй ${skipped} хүүхдийн ирцийг бүртгэхгүй).` : '.'),
-        'is-done',
-      );
-      return;
-    }
-    const ok = await confirmDelete(
-      `${absentPaid.length} хүүхэд ирц бүртгэгдээгүй, төлбөр төлсөн байна: ${absentPaid.map((r) => r.child_name).join(', ')}. ` +
-        `Тэднийг «Тасалсан» болгох уу? 8 хичээлээс нэг хасагдана.` +
-        (skipped ? ` Төлбөр төлөөгүй ${skipped} хүүхдийн ирцийг бүртгэхгүй.` : ''),
-      { title: 'Хичээл дуусгах', yes: `${absentPaid.length} хүүхдийг «Тасалсан» болгох` },
+    const missing = roll.filter((r) => !markOf(session, r));
+    const present = marksOf(session).length;
+    setState(
+      `${dateLabel(date)}, ${attShift}: ирсэн ${present}, ирээгүй ${missing.length}` +
+        (missing.length ? ` (${missing.map((r) => r.child_name).join(', ')})` : '') +
+        '. Ирээгүй хүүхдийн хичээл хасагдахгүй.',
+      'is-done',
     );
-    if (!ok) return;
-
-    await withBusy($('att-finish'), async () => {
-      try {
-        const s = await ensureSession(attShift, date);
-        const rows = await Backend.upsert(
-          'attendance',
-          absentPaid.map((r) => ({ session_id: s.id, registration_id: r.id, status: 'Тасалсан' })),
-          'session_id,registration_id',
-        );
-        const ids = new Set(absentPaid.map((r) => r.id));
-        attendance = attendance
-          .filter((a) => !(a.session_id === s.id && ids.has(a.registration_id)))
-          .concat(rows.map((a) => ({ session_id: a.session_id, registration_id: a.registration_id, status: a.status })));
-        setState(`Хичээл дууслаа: ирсэн ${present}, тасалсан ${absentPaid.length}.`, 'is-done');
-        showStatus(`${dateLabel(date)}, ${attShift} ээлжийн ирц бүрэн бүртгэгдлээ.`);
-        renderAttendance();
-        renderRegistrations();
-      } catch (error) {
-        showError(error);
-      }
-    });
   });
 
   $('att-delete').addEventListener('click', async () => {
@@ -2271,7 +2249,6 @@
 
   /* Ирцийн журнал (ээлж бүрийн бүх хичээл) */
 
-  const MARK_SYMBOL = { Ирсэн: '✓', Тасалсан: '✗', Чөлөөтэй: 'Ч' };
 
   function setAttMode(mode) {
     attMode = mode;
@@ -2379,14 +2356,15 @@
         name.append(open);
         tr.append(name);
         let present = 0;
+        const missed = new Set(absentDays(r));
         shiftSessions.forEach((session) => {
           const mark = attendance.find((a) => session.ids.includes(a.session_id) && a.registration_id === r.id);
           const td = createElement('td', null, 'journal-cell');
-          const cls = mark ? STATUS_CLASS[mark.status] : 'is-none';
-          const i = createElement('i', mark ? MARK_SYMBOL[mark.status] : '·', `mark ${cls}`);
-          i.title = mark ? mark.status : 'Бүртгэлгүй';
+          const absent = !mark && missed.has(session.class_date);
+          const i = createElement('i', mark ? '✓' : absent ? '✗' : '·', `mark ${mark ? 'is-present' : absent ? 'is-absent' : 'is-none'}`);
+          i.title = mark ? 'Ирсэн' : absent ? 'Ирээгүй (тоологдохгүй)' : 'Бүртгэлгүй';
           td.append(i);
-          if (mark && mark.status === 'Ирсэн') present += 1;
+          if (mark) present += 1;
           tr.append(td);
         });
         const left = leftOf(r);

@@ -29,6 +29,7 @@
     <script src="js/backend-config.js" defer></script>
     <script src="js/backend.js" defer></script>
     <script src="js/register.js" defer></script>
+    <script src="js/seats.js" defer></script>
     <script src="js/admin-bar.js" defer></script>
   </head>
   <body>
@@ -127,7 +128,7 @@
 
         <div class="steps">
           <h2 class="as-h3">Бүртгүүлэх алхам</h2>
-          <p class="limit-note">Ээлж бүрт 26 хүүхэд хүртэл тул урьдчилан бүртгүүлнэ үү.</p>
+          <p class="limit-note">Ээлж бүрт 22 хүүхэд хүртэл тул урьдчилан бүртгүүлнэ үү.</p>
           <ol>
             <li>
               <div>
@@ -149,6 +150,21 @@
             </li>
           </ol>
           <a class="button primary" href="#register">Бүртгүүлэх маягт</a>
+        </div>
+      </section>
+
+      <!-- Ээлж бүрийн одоогийн дүүргэлт (серверээс зөвхөн тоо) -->
+      <section id="seats" class="section seats-section" aria-labelledby="seats-title" data-seats>
+        <div class="container">
+          <div class="seats-head">
+            <h2 id="seats-title">Одоо хэдэн суудал сул байна вэ?</h2>
+            <p class="seats-stamp" role="status">Ачаалж байна…</p>
+          </div>
+          <ol class="seats-list"></ol>
+          <p class="seats-note">
+            Ээлжийг хүүхдийн ангиар хуваарилна. Сул суудал бүртгүүлж, төлбөрөө баталгаажуулсан дарааллаар
+            дүүрнэ. <a href="#register">Доорх маягтаар бүртгүүлнэ үү.</a>
+          </p>
         </div>
       </section>
 
@@ -219,7 +235,7 @@
                 </select>
 
                 <span class="register-label" id="reg-shift-label">Ээлж</span>
-                <p id="reg-shift-hint" class="register-hint">Ангиа сонгоход тохирох ээлж гарна. Ээлж бүрт 26 хүүхэд.</p>
+                <p id="reg-shift-hint" class="register-hint">Ангиа сонгоход тохирох ээлж гарна. Ээлж бүрт 22 хүүхэд.</p>
                 <div id="reg-shifts" class="choice-options" role="radiogroup" aria-labelledby="reg-shift-label"></div>
               </fieldset>
 
@@ -293,7 +309,7 @@
               <p>
                 Ээлжийг хүүхдийн ангиар хуваарилна: 1-р анги 10:00–11:00 эсвэл 11:00–12:00, 2-р анги
                 11:00–12:00, 3–5-р анги 12:00–13:30, 6-р ангиас дээш 14:00–16:00 (тэмцээний бэлтгэл).
-                Ээлж бүрт 26 хүүхэд. Ээлж дүүрсэн бол бүртгэлийн маягтад «Дүүрсэн» гэж харагдана.
+                Ээлж бүрт 22 хүүхэд. Ээлж дүүрсэн бол бүртгэлийн маягтад «Дүүрсэн» гэж харагдана.
               </p>
             </details>
             <details>

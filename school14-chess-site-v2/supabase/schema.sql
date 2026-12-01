@@ -599,3 +599,12 @@ alter table public.registrations
 alter table public.registrations drop constraint if exists registrations_removed_reason_check;
 alter table public.registrations add constraint registrations_removed_reason_check
   check (removed_reason is null or removed_reason in ('Төлбөр баталгаажаагүй', 'Өөрөө гарсан', 'Давхар бүртгэл', 'Бусад'));
+
+-- 14. Ээлж бүрт 22 хүүхэд; ирц зөвхөн «Ирсэн» (2026-12-01).
+-- 8 удаа ирсний дараа дараагийн төлбөр. Тасалсан, чөлөөтэй гэсэн бичлэг хийхгүй
+-- (ирээгүй өдрийг админ хэсэг хичээл болсон өдрөөс тооцож харуулна).
+create or replace function public.shift_capacity() returns integer language sql immutable as $$ select 22 $$;
+delete from public.attendance where status <> 'Ирсэн';
+alter table public.attendance drop constraint if exists attendance_status_check;
+alter table public.attendance alter column status set default 'Ирсэн';
+alter table public.attendance add constraint attendance_status_check check (status = 'Ирсэн');
