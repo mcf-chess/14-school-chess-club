@@ -608,3 +608,33 @@ delete from public.attendance where status <> 'Ирсэн';
 alter table public.attendance drop constraint if exists attendance_status_check;
 alter table public.attendance alter column status set default 'Ирсэн';
 alter table public.attendance add constraint attendance_status_check check (status = 'Ирсэн');
+
+-- 15. Эцэг эхэд хүргэх мэдээлэл (2026-12-26). Админ «Эцэг эхэд мэдээлэл» хэсгээс оруулна.
+-- Зочин зөвхөн public_announcements харагдацаас нийтэлсэн, огноо нь болсон мэдээллийг уншина.
+create table if not exists public.announcements (
+  id           uuid primary key default gen_random_uuid(),
+  title        text not null check (char_length(title) between 1 and 160),
+  body         text not null check (char_length(body) between 1 and 5000),
+  category     text not null default 'Ерөнхий'
+               check (category in ('Ерөнхий', 'Хуваарь', 'Төлбөр', 'Тэмцээн', 'Амралт')),
+  pinned       boolean not null default false,
+  is_published boolean not null default false,
+  publish_on   date not null default (now() at time zone 'Asia/Ulaanbaatar')::date,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+alter table public.announcements enable row level security;
+drop policy if exists "Админ мэдээллийг удирдана" on public.announcements;
+create policy "Админ мэдээллийг удирдана" on public.announcements
+  for all to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+revoke all on public.announcements from anon;
+grant select, insert, update, delete on public.announcements to authenticated;
+
+create or replace view public.public_announcements as
+  select id, title, body, category, pinned, publish_on
+  from public.announcements
+  where is_published and publish_on <= (now() at time zone 'Asia/Ulaanbaatar')::date;
+revoke all on public.public_announcements from public, anon, authenticated;
+grant select on public.public_announcements to anon, authenticated;

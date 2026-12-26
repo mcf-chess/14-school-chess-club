@@ -165,6 +165,16 @@
           >
             Хасагдсан
           </button>
+          <button
+            id="tab-news"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-news"
+            tabindex="-1"
+          >
+            Эцэг эхэд мэдээлэл
+          </button>
         </div>
 
         <!-- Тамирчид -->
@@ -231,6 +241,20 @@
             Нэг төлбөр 8 хичээл. Зөвхөн ирсэн хичээл тоологдоно: хүүхэд 8 удаа ирсний дараа дараагийн
             төлбөр болно. 2 ба түүнээс цөөн хичээл үлдвэл «Төлбөр» товч гарна.
           </p>
+        </section>
+
+        <!-- Эцэг эхэд хүргэх мэдээлэл -->
+        <section id="panel-news" role="tabpanel" aria-labelledby="tab-news" hidden>
+          <div class="admin-toolbar">
+            <p class="admin-hint news-intro">
+              Нийтэлсэн мэдээлэл сайтын «Мэдээлэл» хуудас болон нүүр хуудсанд гарна. Хүүхдийн нэр,
+              утас зэрэг хувийн мэдээлэл бичихгүй.
+              <a href="medee.html" target="_blank" rel="noopener">Сайт дээр харах</a>
+            </p>
+            <button id="add-news" class="button gold" type="button">+ Шинэ мэдээлэл</button>
+          </div>
+          <p id="news-count" class="admin-hint"></p>
+          <ul id="news-rows" class="admin-rows"></ul>
         </section>
 
         <!-- Хасагдсан -->
@@ -676,6 +700,61 @@
 
         <div class="admin-actions">
           <button id="achievement-save" class="button gold" type="submit">Хадгалах</button>
+          <button class="admin-button" type="button" data-close-dialog>Болих</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Эцэг эхэд хүргэх мэдээлэл -->
+    <dialog id="news-dialog" class="admin-dialog" aria-labelledby="news-dialog-title">
+      <form id="news-form" class="admin-form" method="dialog" novalidate>
+        <h2 id="news-dialog-title" class="as-h3">Шинэ мэдээлэл</h2>
+        <p id="news-form-error" class="admin-status is-error" role="alert"></p>
+
+        <label for="news-title">
+          Гарчиг
+          <span class="required">(заавал)</span>
+        </label>
+        <input id="news-title" name="title" type="text" maxlength="160" required
+          placeholder="Жишээ: 12-р сарын 27-нд хичээл ердийнхөөрөө орно" />
+
+        <div class="admin-grid">
+          <div>
+            <label for="news-category">Төрөл</label>
+            <select id="news-category" name="category">
+              <option>Ерөнхий</option>
+              <option>Хуваарь</option>
+              <option>Төлбөр</option>
+              <option>Тэмцээн</option>
+              <option>Амралт</option>
+            </select>
+          </div>
+          <div>
+            <label for="news-date">Огноо</label>
+            <input id="news-date" name="publish_on" type="date" required aria-describedby="news-date-rule" />
+          </div>
+        </div>
+        <p id="news-date-rule" class="admin-hint">Ирээдүйн огноо сонговол тэр өдрөөс сайтад гарна.</p>
+
+        <label for="news-body">
+          Мэдээлэл
+          <span class="required">(заавал)</span>
+        </label>
+        <textarea id="news-body" name="body" rows="9" maxlength="5000" required
+          placeholder="Эцэг эхэд хүргэх мэдээллээ бичнэ үү. Хоосон мөрөөр догол мөр тусгаарлана."></textarea>
+        <p id="news-body-count" class="admin-hint" aria-live="polite"></p>
+
+        <label class="check">
+          <input id="news-published" name="is_published" type="checkbox" />
+          <span>Сайтад нийтлэх</span>
+        </label>
+        <label class="check">
+          <input id="news-pinned" name="pinned" type="checkbox" />
+          <span>Дээр нь тогтоох (чухал мэдээлэл)</span>
+        </label>
+
+        <div class="admin-actions">
+          <button id="news-save" class="button gold" type="submit">Хадгалах</button>
           <button class="admin-button" type="button" data-close-dialog>Болих</button>
         </div>
       </form>

@@ -2185,3 +2185,18 @@ span.att-row-status {
 .att-legend .att-date-chip {
   font-style: normal;
 }
+
+/* Эцэг эхэд хүргэх мэдээлэл */
+.news-intro {
+  flex: 1 1 320px;
+  margin: 0;
+}
+.news-preview {
+  margin: 6px 0;
+  white-space: pre-line;
+  color: var(--muted);
+  font-size: 14px;
+}
+#news-body {
+  min-height: 180px;
+}

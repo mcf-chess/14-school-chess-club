@@ -21,6 +21,7 @@
   const errorLine = $('admin-error');
 
   let athletes = []; // Серверээс ирсэн бүх тамирчин (ноорог орно)
+  let news = []; // Эцэг эхэд хүргэх мэдээлэл (ноорог орно)
   let achievements = [];
   let registrations = []; // Эцэг эхийн онлайн бүртгэл
   let payments = []; // Баталгаажсан төлбөр (нэг нь ихэвчлэн 8 хичээл)
@@ -149,6 +150,8 @@
     $('att-grid').replaceChildren();
     $('att-shift-tabs').replaceChildren();
     $('reg-rows').replaceChildren();
+    $('news-rows').replaceChildren();
+    news = [];
     $('removed-rows').replaceChildren();
     $('left-rows').replaceChildren();
     $('shift-tabs').replaceChildren();
@@ -160,7 +163,7 @@
 
   /* Хэсэг солих (Тамирчид / Амжилт) ---------------------------------------- */
 
-  const tabs = [$('tab-athletes'), $('tab-achievements'), $('tab-registrations'), $('tab-attendance'), $('tab-removed')];
+  const tabs = [$('tab-athletes'), $('tab-achievements'), $('tab-registrations'), $('tab-attendance'), $('tab-removed'), $('tab-news')];
   let profileTarget = null; // нээлттэй профайлын хүүхэд
   let profileReturnTab = null;
 
@@ -202,6 +205,11 @@
       Backend.list('class_sessions', 'select=*&order=class_date.asc'),
       Backend.list('attendance', 'select=session_id,registration_id,status&status=eq.Ирсэн'),
     ]);
+    news = await Backend.list('announcements', 'select=*&order=pinned.desc,publish_on.desc,created_at.desc').catch((error) => {
+      showError(error);
+      return [];
+    });
+    renderNews();
     renderAthletes();
     renderAchievementFilter();
     renderAchievements();
@@ -1028,6 +1036,138 @@
     );
     if (profileTarget && !$('panel-profile').hidden) renderProfile();
   }
+
+  /* Эцэг эхэд хүргэх мэдээлэл ---------------------------------------------- */
+
+  const newsDialog = $('news-dialog');
+  const newsForm = $('news-form');
+  let editingNews = null;
+
+  function renderNews() {
+    const live = news.filter((n) => n.is_published).length;
+    $('news-count').textContent = news.length
+      ? `Нийт ${news.length} мэдээлэл, үүнээс ${live} нь сайтад нийтлэгдсэн.`
+      : '';
+    if (news.length === 0) {
+      return $('news-rows').replaceChildren(
+        createElement('li', 'Одоогоор мэдээлэл алга. «+ Шинэ мэдээлэл» товчоор нэмнэ үү.', 'admin-empty'),
+      );
+    }
+    $('news-rows').replaceChildren(
+      ...news.map((item) => {
+        const row = createElement('li', null, 'admin-row');
+        const info = document.createElement('div');
+        info.append(createElement('strong', item.title));
+        info.append(createElement('p', `${dateLabel(item.publish_on)} · ${item.category}`, 'admin-hint'));
+        const preview = item.body.length > 180 ? item.body.slice(0, 180).trimEnd() + '…' : item.body;
+        info.append(createElement('p', preview, 'news-preview'));
+        const badges = createElement('p', null, 'admin-badges');
+        const future = item.publish_on > today();
+        badges.append(
+          item.is_published
+            ? future
+              ? badge(`${dateLabel(item.publish_on)}-нд гарна`, 'is-warn')
+              : badge('Нийтэлсэн', 'is-live')
+            : badge('Ноорог', 'is-draft'),
+        );
+        if (item.pinned) badges.append(badge('Дээр тогтоосон', 'is-ok'));
+        info.append(badges);
+
+        const actions = createElement('div', null, 'admin-row-actions');
+        actions.append(
+          createButton('Засах', 'admin-button', () => openNewsForm(item)),
+          createButton(item.is_published ? 'Нийтлэхээ болих' : 'Нийтлэх', 'admin-button', (event) =>
+            withBusy(event.currentTarget, async () => {
+              try {
+                Object.assign(item, await Backend.update('announcements', item.id, { is_published: !item.is_published, updated_at: new Date().toISOString() }));
+                renderNews();
+                showStatus(item.is_published ? 'Нийтлэгдлээ. Сайт дээр харагдана.' : 'Нийтлэхээ болилоо.');
+              } catch (error) {
+                showError(error);
+              }
+            }),
+          ),
+          createButton('Устгах', 'admin-button is-danger', () => deleteNews(item)),
+        );
+        row.append(info, actions);
+        return row;
+      }),
+    );
+  }
+
+  function updateNewsCount() {
+    const n = $('news-body').value.length;
+    $('news-body-count').textContent = `${n} / 5000 тэмдэгт`;
+  }
+
+  function openNewsForm(item = null) {
+    editingNews = item;
+    newsForm.reset();
+    $('news-form-error').textContent = '';
+    $('news-dialog-title').textContent = item ? 'Мэдээлэл засах' : 'Шинэ мэдээлэл';
+    $('news-title').value = item ? item.title : '';
+    $('news-category').value = item ? item.category : 'Ерөнхий';
+    $('news-date').value = item ? item.publish_on : today();
+    $('news-body').value = item ? item.body : '';
+    $('news-published').checked = item ? item.is_published : true;
+    $('news-pinned').checked = item ? item.pinned : false;
+    updateNewsCount();
+    newsDialog.showModal();
+    $('news-title').focus();
+  }
+
+  async function deleteNews(item) {
+    const ok = await confirmDelete(`«${item.title}» мэдээлэл бүрмөсөн устана. Үүнийг буцаах боломжгүй.`);
+    if (!ok) return;
+    try {
+      await Backend.remove('announcements', item.id);
+      news = news.filter((n) => n !== item);
+      renderNews();
+      showStatus('Мэдээлэл устлаа.');
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  $('add-news').addEventListener('click', () => openNewsForm());
+  $('news-body').addEventListener('input', updateNewsCount);
+
+  newsForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const errorBox = $('news-form-error');
+    errorBox.textContent = '';
+    const row = {
+      title: $('news-title').value.trim(),
+      category: $('news-category').value,
+      publish_on: $('news-date').value,
+      body: $('news-body').value.replace(/\r\n/g, '\n').trim(),
+      is_published: $('news-published').checked,
+      pinned: $('news-pinned').checked,
+    };
+    if (!row.title) return (errorBox.textContent = 'Гарчгаа бичнэ үү.');
+    if (!row.body) return (errorBox.textContent = 'Мэдээллээ бичнэ үү.');
+    if (!row.publish_on) return (errorBox.textContent = 'Огноогоо сонгоно уу.');
+    await withBusy($('news-save'), async () => {
+      try {
+        if (editingNews) {
+          Object.assign(editingNews, await Backend.update('announcements', editingNews.id, { ...row, updated_at: new Date().toISOString() }));
+        } else {
+          news.push(await Backend.insert('announcements', row));
+        }
+        news.sort(
+          (a, b) =>
+            Number(b.pinned) - Number(a.pinned) ||
+            b.publish_on.localeCompare(a.publish_on) ||
+            String(b.created_at).localeCompare(String(a.created_at)),
+        );
+        newsDialog.close();
+        renderNews();
+        showStatus(row.is_published ? 'Хадгалагдлаа. Сайт дээр харагдана.' : 'Ноорог болж хадгалагдлаа.');
+      } catch (error) {
+        errorBox.textContent = error?.message || 'Хадгалж чадсангүй.';
+      }
+    });
+  });
 
   /* Хасагдсан хүүхдүүд ----------------------------------------------------- */
 
