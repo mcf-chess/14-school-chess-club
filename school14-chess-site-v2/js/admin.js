@@ -960,7 +960,7 @@
       if (canRemoveUnpaid(r)) td.append(removeUnpaidButton(r));
     } else if (left <= 0) {
       td.append(
-        createElement('span', 'Төлөх', 'pay-pill is-unpaid'),
+        createElement('span', 'Төлөх болсон', 'pay-pill is-due'),
         createElement('small', left < 0 ? `${-left} хичээл өртэй` : '8 хичээл дууссан'),
       );
       if (canRemoveUnpaid(r)) td.append(removeUnpaidButton(r));
@@ -1758,14 +1758,13 @@
 
   // Хичээл болсон ч хүүхэд ирээгүй өдрүүд. Зөвхөн мэдээлэл: 8 хичээлээс хасагдахгүй.
   function absentDays(r) {
-    const start = String(r.start_date || r.created_at || '').slice(0, 10);
     const came = new Set(attendance.filter((a) => a.registration_id === r.id).map((a) => sessionDate(a.session_id)));
     const held = new Set();
     sessions.forEach((x) => {
       if (x.shift !== r.shift && !isLegacySession(x)) return;
       if (attendance.some((a) => a.session_id === x.id)) held.add(x.class_date);
     });
-    return [...held].filter((d) => d >= start && d <= today() && !came.has(d)).sort();
+    return [...held].filter((d) => d <= today() && !came.has(d)).sort();
   }
 
   // Одоогийн багц: хэд дэх хичээл, хэд үлдсэн, ойролцоогоор хэзээ дуусах.
@@ -1823,11 +1822,9 @@
     if (info.bought === 0) {
       return ['Төлбөр төлөөгүй', 'is-unpaid'];
     }
-    if (info.left < 0) return [`${-info.left} хичээл өртэй. Дараагийн төлбөр одоо`, 'is-unpaid'];
-    if (info.left === 0) return ['8 хичээл дууссан. Дараагийн төлбөр одоо', 'is-unpaid'];
-    const when = `Дараагийн төлбөр ≈ ${shortDate(info.nextPay)}`;
-    if (info.left <= LOW_LESSONS) return [`${when} (${info.left} хичээл үлдсэн)`, 'is-low'];
-    return [`Төлсөн ${info.paidOn ? shortDate(info.paidOn) : ''}. ${when}`, 'is-paid'];
+    if (info.left < 0) return [`Төлбөр төлөх болсон (${-info.left} хичээл өртэй)`, 'is-due'];
+    if (info.left === 0) return ['Төлбөр төлөх болсон (8 хичээл дууссан)', 'is-due'];
+    return [`Төлбөр төлсөн · ${info.left} хичээл үлдсэн`, 'is-paid'];
   }
 
   // Хуучин нэрээр (бүртгэлийн хүснэгт гэх мэт) ашиглагддаг.
@@ -1835,9 +1832,8 @@
     const info = lessonPack(r);
     if (info.exempt) return ['Төлбөргүй', 'is-paid'];
     if (info.bought === 0) return ['Төлбөр төлөөгүй', 'is-unpaid'];
-    if (info.left < 0) return [`${-info.left} хичээл өртэй`, 'is-unpaid'];
-    if (info.left === 0) return ['8 хичээл дууссан', 'is-unpaid'];
-    return [`${info.left} хичээл үлдсэн`, info.left <= LOW_LESSONS ? 'is-low' : 'is-paid'];
+    if (info.left <= 0) return ['Төлбөр төлөх болсон', 'is-due'];
+    return [`Төлсөн · ${info.left} үлдсэн`, 'is-paid'];
   }
 
   // Хичээлийн дугаар: «3 дахь хичээл» гэх мэт (одоогийн багц дотор).
@@ -2515,7 +2511,7 @@
       th.append(button);
       head.append(th);
     });
-    head.append(createElement('th', 'Ирсэн', 'journal-sum'), createElement('th', 'Үлдсэн', 'journal-sum'));
+    head.append(createElement('th', 'Ирсэн', 'journal-sum'), createElement('th', 'Төлбөр', 'journal-sum'));
     $('att-journal-head').replaceChildren(head);
 
     if (shiftSessions.length === 0 || roll.length === 0) {
@@ -2543,26 +2539,26 @@
         name.append(open);
         tr.append(name);
         let present = 0;
-        const missed = new Set(absentDays(r));
         shiftSessions.forEach((session) => {
           const mark = attendance.find((a) => session.ids.includes(a.session_id) && a.registration_id === r.id);
           const td = createElement('td', null, 'journal-cell');
-          const absent = !mark && missed.has(session.class_date);
-          const i = createElement('i', mark ? '✓' : absent ? '✗' : '·', `mark ${mark ? 'is-present' : absent ? 'is-absent' : 'is-none'}`);
-          i.title = mark ? 'Ирсэн' : absent ? 'Ирээгүй (тоологдохгүй)' : 'Бүртгэлгүй';
+          const i = createElement('i', mark ? '✓' : '✗', `mark ${mark ? 'is-present' : 'is-absent'}`);
+          i.title = mark ? 'Ирсэн' : 'Ирээгүй';
           td.append(i);
           if (mark) present += 1;
           tr.append(td);
         });
         const left = leftOf(r);
         const leftTd = createElement('td', null, 'journal-sum');
-        leftTd.append(
-          createElement(
-            'span',
-            isExempt(r) ? 'Төлбөргүй' : boughtOf(r) === 0 ? 'Төлөөгүй' : left <= 0 ? 'Төлөх' : String(left),
-            `pay-pill ${isExempt(r) ? 'is-paid' : boughtOf(r) === 0 || left <= 0 ? 'is-unpaid' : left <= LOW_LESSONS ? 'is-low' : 'is-paid'}`,
-          ),
-        );
+        const [payText, payClass] = isExempt(r)
+          ? ['Төлбөргүй', 'is-paid']
+          : boughtOf(r) === 0
+            ? ['Төлөөгүй', 'is-unpaid']
+            : left <= 0
+              ? ['Төлөх болсон', 'is-due']
+              : ['Төлсөн', 'is-paid'];
+        leftTd.append(createElement('span', payText, `pay-pill ${payClass}`));
+        if (!isExempt(r) && boughtOf(r) > 0 && left > 0) leftTd.append(createElement('small', `${left} хичээл үлдсэн`, 'journal-left'));
         if (canRemoveUnpaid(r)) leftTd.append(removeUnpaidButton(r));
         tr.append(createElement('td', String(present), 'journal-sum'), leftTd);
         return tr;

@@ -2220,3 +2220,31 @@ span.att-row-status {
 td:not(.journal-sum) > .pill-remove {
   margin-left: 0;
 }
+
+/* Төлбөрийн 3 төлөв: Төлсөн (ногоон), Төлөөгүй (улаан), Төлөх болсон (улбар шар) */
+.pay-pill.is-due {
+  background: #ffe1c2;
+  color: #8a3d00;
+}
+:root[data-theme='dark'] .pay-pill.is-due {
+  background: #4a2c12;
+  color: #ffc58f;
+}
+.journal-left {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.att-legend i.pay-pill {
+  font-style: normal;
+}
+.pay-pill.is-unpaid {
+  background: #fbd5d3;
+  color: #9b1c14;
+}
+:root[data-theme='dark'] .pay-pill.is-unpaid {
+  background: #4d1a17;
+  color: #ffb4ad;
+}
