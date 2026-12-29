@@ -1026,6 +1026,7 @@
         if (needsPayment(r)) {
           actions.append(createButton('Төлбөр', 'button gold small', () => openPaymentForm(r)));
         }
+        actions.append(createButton('Ээлж', 'admin-button small', () => openShiftForm(r)));
         actions.append(createButton('Засах', 'admin-button small', () => openRegistrationForm(r)));
 
         tr.append(
@@ -1171,6 +1172,97 @@
         showStatus(row.is_published ? 'Хадгалагдлаа. Сайт дээр харагдана.' : 'Ноорог болж хадгалагдлаа.');
       } catch (error) {
         errorBox.textContent = error?.message || 'Хадгалж чадсангүй.';
+      }
+    });
+  });
+
+  /* Ээлж солих ------------------------------------------------------------- */
+
+  const shiftDialog = $('shift-dialog');
+  let shiftTarget = null;
+
+  const shiftLabel = (shift) => {
+    const slot = (typeof CLUB !== 'undefined' ? CLUB.slots : []).find((x) => `${x.start}–${x.end}` === shift);
+    return slot ? slot.who : '';
+  };
+
+  function updateShiftFeeNote() {
+    const chosen = shiftForm.querySelector('input[name="new-shift"]:checked');
+    const note = $('shift-fee-note');
+    if (!chosen || !shiftTarget) return (note.textContent = '');
+    if (isExempt(shiftTarget)) return (note.textContent = 'Төлбөрөөс чөлөөлөгдсөн хүүхэд.');
+    const fee = feeFor(shiftTarget.school_type, chosen.value);
+    note.textContent =
+      fee === Number(shiftTarget.monthly_fee)
+        ? `Төлбөр өөрчлөгдөхгүй: ${money(fee)} / 8 хичээл.`
+        : `Дараагийн төлбөр ${money(shiftTarget.monthly_fee)} → ${money(fee)} болно. Одоо төлсөн хичээлүүд нь хэвээр.`;
+  }
+
+  const shiftForm = $('shift-form');
+
+  function openShiftForm(r) {
+    shiftTarget = r;
+    $('shift-form-error').textContent = '';
+    $('shift-dialog-who').textContent = `${r.child_name} · ${r.school_grade || ''} анги · одоо ${r.shift}`;
+    const box = $('shift-options');
+    box.replaceChildren(
+      ...SHIFT_ORDER.map((shift) => {
+        const taken = seatsTaken(shift);
+        const label = createElement('label', null, 'shift-option');
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'new-shift';
+        input.value = shift;
+        input.checked = shift === r.shift;
+        input.addEventListener('change', updateShiftFeeNote);
+        const text = createElement('span');
+        text.append(createElement('strong', shift), createElement('small', shiftLabel(shift)));
+        const full = taken >= SHIFT_CAPACITY && shift !== r.shift;
+        const seats = createElement(
+          'span',
+          shift === r.shift ? 'Одоогийн ээлж' : full ? `Дүүрсэн ${taken}/${SHIFT_CAPACITY}` : `${taken}/${SHIFT_CAPACITY}`,
+          `shift-seats${full ? ' is-full' : ''}`,
+        );
+        label.append(input, text, seats);
+        return label;
+      }),
+    );
+    updateShiftFeeNote();
+    shiftDialog.showModal();
+  }
+
+  shiftForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const r = shiftTarget;
+    const chosen = shiftForm.querySelector('input[name="new-shift"]:checked');
+    const errorBox = $('shift-form-error');
+    errorBox.textContent = '';
+    if (!r || !chosen) return (errorBox.textContent = 'Шинэ ээлжээ сонгоно уу.');
+    if (chosen.value === r.shift) return shiftDialog.close();
+    const taken = seatsTaken(chosen.value);
+    if (taken >= SHIFT_CAPACITY) {
+      const ok = await confirmDelete(
+        `${chosen.value} ээлж дүүрсэн (${taken}/${SHIFT_CAPACITY}). Хязгаараас давуулж оруулах уу?`,
+        { title: 'Ээлж дүүрсэн байна', yes: 'Тийм, оруулах' },
+      );
+      if (!ok) return;
+    }
+    const from = r.shift;
+    await withBusy($('shift-save'), async () => {
+      try {
+        const patch = { shift: chosen.value };
+        if (!isExempt(r) && (r.school_type === '14' || r.school_type === 'other')) {
+          patch.monthly_fee = feeFor(r.school_type, chosen.value);
+        }
+        const note = [r.admin_note, `${today()}: ээлж ${from} → ${chosen.value}`].filter(Boolean).join(' | ');
+        patch.admin_note = note;
+        Object.assign(r, await Backend.update('registrations', r.id, patch));
+        shiftDialog.close();
+        showStatus(`${r.child_name}: ээлж ${from} → ${r.shift} болж солигдлоо.`);
+        renderRegistrations();
+        renderAttendance();
+      } catch (error) {
+        errorBox.textContent = error?.message || 'Ээлж сольж чадсангүй.';
       }
     });
   });
@@ -2292,6 +2384,7 @@
   $('prof-edit').addEventListener('click', () => profileTarget && openRegistrationForm(profileTarget));
   $('prof-pay').addEventListener('click', () => profileTarget && openPaymentForm(profileTarget));
   $('prof-remove').addEventListener('click', () => profileTarget && removeUnpaid(profileTarget));
+  $('prof-shift').addEventListener('click', () => profileTarget && openShiftForm(profileTarget));
   $('prof-add-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const r = profileTarget;
@@ -2305,6 +2398,12 @@
   });
 
   $('att-detail-profile').addEventListener('click', () => detailTarget && openProfile(detailTarget));
+  $('att-detail-shift').addEventListener('click', () => {
+    if (!detailTarget) return;
+    const r = detailTarget;
+    $('att-detail').close();
+    openShiftForm(r);
+  });
 
   $('att-detail-pay').addEventListener('click', () => {
     if (!detailTarget) return;

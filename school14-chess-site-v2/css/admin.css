@@ -2248,3 +2248,58 @@ td:not(.journal-sum) > .pill-remove {
   background: #4d1a17;
   color: #ffb4ad;
 }
+
+/* Ээлж солих цонх */
+.shift-options {
+  margin: 8px 0 4px;
+  padding: 0;
+  border: 0;
+}
+#shift-options {
+  display: grid;
+  gap: 8px;
+}
+.shift-option {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.shift-option:has(input:checked) {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 25%, transparent);
+}
+.shift-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+.shift-option strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.shift-option small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.shift-seats {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.shift-seats.is-full {
+  color: var(--danger);
+  font-weight: 700;
+}
+#shift-form fieldset.shift-options {
+  padding: 0;
+  border: 0;
+  background: none;
+}

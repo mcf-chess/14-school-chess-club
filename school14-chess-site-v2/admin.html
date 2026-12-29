@@ -317,6 +317,7 @@
             <span id="prof-status" class="prof-status"></span>
             <div class="prof-actions">
               <a id="prof-call" class="admin-button small" href="#">Утасдах</a>
+              <button id="prof-shift" class="admin-button small" type="button">Ээлж солих</button>
               <button id="prof-edit" class="admin-button small" type="button">Мэдээлэл засах</button>
               <button id="prof-pay" class="button gold small" type="button">Төлбөр бүртгэх</button>
               <button id="prof-remove" class="admin-button small is-danger" type="button" hidden>Төлөөгүй — хасах</button>
@@ -824,6 +825,7 @@
         </form>
         <div class="admin-actions">
           <button id="att-detail-pay" class="button gold" type="button">Төлбөр бүртгэх</button>
+          <button id="att-detail-shift" class="admin-button" type="button">Ээлж солих</button>
           <button id="att-detail-profile" class="admin-button" type="button">Профайл нээх</button>
           <button class="admin-button" type="button" data-close-dialog>Хаах</button>
         </div>
@@ -919,6 +921,24 @@
     </dialog>
 
     <!-- Устгахын өмнөх баталгаажуулалт -->
+    <!-- Ээлж солих -->
+    <dialog id="shift-dialog" class="admin-dialog is-small" aria-labelledby="shift-dialog-title">
+      <form id="shift-form" class="admin-form" method="dialog" novalidate>
+        <h2 id="shift-dialog-title" class="as-h3">Ээлж солих</h2>
+        <p id="shift-dialog-who" class="admin-hint"></p>
+        <p id="shift-form-error" class="admin-status is-error" role="alert"></p>
+        <fieldset class="shift-options">
+          <legend class="visually-hidden">Шинэ ээлж</legend>
+          <div id="shift-options"></div>
+        </fieldset>
+        <p id="shift-fee-note" class="admin-hint"></p>
+        <div class="admin-actions">
+          <button id="shift-save" class="button gold" type="submit">Ээлж солих</button>
+          <button class="admin-button" type="button" data-close-dialog>Болих</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog
       id="confirm-dialog"
       class="admin-dialog is-small"
