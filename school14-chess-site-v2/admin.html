@@ -175,6 +175,16 @@
           >
             Эцэг эхэд мэдээлэл
           </button>
+          <button
+            id="tab-audit"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-audit"
+            tabindex="-1"
+          >
+            Өөрчлөлтийн түүх
+          </button>
         </div>
 
         <!-- Тамирчид -->
@@ -255,6 +265,36 @@
           </div>
           <p id="news-count" class="admin-hint"></p>
           <ul id="news-rows" class="admin-rows"></ul>
+        </section>
+
+        <!-- Өөрчлөлтийн түүх: хэн, хэзээ, юу өөрчилсөн -->
+        <section id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
+          <p class="admin-hint">
+            Админ бүрийн ирц, төлбөр, бүртгэл, мэдээнд хийсэн өөрчлөлт. Сервер автоматаар бичдэг тул
+            засах, устгах боломжгүй.
+          </p>
+          <div class="reg-toolbar audit-toolbar">
+            <label>
+              Хэн
+              <select id="audit-who"><option value="">Бүгд</option></select>
+            </label>
+            <label>
+              Төрөл
+              <select id="audit-type">
+                <option value="">Бүгд</option>
+                <option value="attendance">Ирц</option>
+                <option value="payments">Төлбөр</option>
+                <option value="registrations">Бүртгэл</option>
+                <option value="announcements">Мэдээ</option>
+                <option value="athletes">Тамирчид, амжилт</option>
+              </select>
+            </label>
+            <input id="audit-search" type="search" placeholder="Хүүхдийн нэрээр хайх" aria-label="Хүүхдийн нэрээр хайх" />
+            <button id="audit-refresh" class="admin-button" type="button">Шинэчлэх</button>
+          </div>
+          <p id="audit-count" class="admin-hint"></p>
+          <div id="audit-list" class="audit-list"></div>
+          <button id="audit-more" class="admin-button" type="button" hidden>Цааш нь харах</button>
         </section>
 
         <!-- Хасагдсан -->

@@ -163,7 +163,7 @@
 
   /* Хэсэг солих (Тамирчид / Амжилт) ---------------------------------------- */
 
-  const tabs = [$('tab-athletes'), $('tab-achievements'), $('tab-registrations'), $('tab-attendance'), $('tab-removed'), $('tab-news')];
+  const tabs = [$('tab-athletes'), $('tab-achievements'), $('tab-registrations'), $('tab-attendance'), $('tab-removed'), $('tab-news'), $('tab-audit')];
   let profileTarget = null; // нээлттэй профайлын хүүхэд
   let profileReturnTab = null;
 
@@ -185,6 +185,7 @@
         if (location.hash.startsWith('#ch=')) history.pushState(null, '', location.pathname + location.search);
       }
       showPanel(tab);
+      if (tab.id === 'tab-audit') loadAudit();
     });
     tab.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -1266,6 +1267,160 @@
       }
     });
   });
+
+  /* Өөрчлөлтийн түүх ------------------------------------------------------- */
+
+  const AUDIT_PAGE = 200;
+  let auditRows = [];
+  let auditDone = false;
+
+  const FIELD_LABEL = {
+    child_name: 'Нэр', school_grade: 'Анги', birth_date: 'Төрсөн огноо', parent_name: 'Эцэг эх',
+    parent_phone: 'Утас', shift: 'Ээлж', status: 'Төлөв', monthly_fee: 'Төлбөр', school_type: 'Сургууль',
+    admin_note: 'Тэмдэглэл', start_date: 'Эхэлсэн өдөр', fee_exempt: 'Төлбөрөөс чөлөөлөгдсөн',
+    removed_reason: 'Хасагдсан шалтгаан', removed_on: 'Хасагдсан өдөр', amount: 'Дүн', paid_on: 'Төлсөн өдөр',
+    bank_ref: 'Гүйлгээний утга', note: 'Тэмдэглэл', lessons: 'Хичээл', period_start: 'Эхлэх өдөр',
+    title: 'Гарчиг', body: 'Мэдээлэл', category: 'Төрөл', pinned: 'Дээр тогтоосон', is_published: 'Нийтэлсэн',
+    publish_on: 'Огноо', full_name: 'Нэр', grade: 'Анги', national_title: 'Зэрэг', national_rating: 'Үнэлгээ',
+    tournament_name: 'Тэмцээн', result: 'Үр дүн', event_date: 'Огноо', description: 'Тайлбар',
+  };
+  const HIDDEN_FIELDS = new Set(['id', 'created_at', 'updated_at', 'confirmed_at', 'confirmed_by', 'marked_by',
+    'marked_at', 'created_by', 'registration_id', 'session_id', 'athlete_id', 'consent_data', 'ref_code']);
+
+  const fmtValue = (key, v) => {
+    if (v === null || v === undefined || v === '') return '—';
+    if (typeof v === 'boolean') return v ? 'Тийм' : 'Үгүй';
+    if (key === 'monthly_fee' || key === 'amount') return money(v);
+    const text = String(v);
+    return text.length > 80 ? text.slice(0, 80) + '…' : text;
+  };
+
+  function auditSentence(e) {
+    const c = e.changes || {};
+    const subj = e.subject || '';
+    const ch = (k) => Array.isArray(c[k]) ? c[k] : null;
+    switch (e.table_name) {
+      case 'attendance':
+        return e.action === 'DELETE' ? `Ирц устгасан: ${subj}` : e.action === 'INSERT' ? `Ирц тэмдэглэсэн: ${subj}` : `Ирц зассан: ${subj}`;
+      case 'class_sessions':
+        return e.action === 'DELETE' ? `Хичээлийн өдрийг устгасан: ${subj}` : e.action === 'INSERT' ? `Хичээл эхлүүлсэн: ${subj}` : `Хичээл зассан: ${subj}`;
+      case 'payments':
+        if (e.action === 'INSERT') return `Төлбөр бүртгэсэн: ${subj} — ${money(c.amount)}`;
+        return e.action === 'DELETE' ? `Төлбөр устгасан: ${subj} — ${money(c.amount)}` : `Төлбөр зассан: ${subj}`;
+      case 'registrations': {
+        if (e.action === 'INSERT') return e.actor_kind === 'site' ? `Сайтаар бүртгүүлсэн: ${subj}` : `Хүүхэд нэмсэн: ${subj}`;
+        if (e.action === 'DELETE') return `Бүртгэл устгасан: ${subj}`;
+        const st = ch('status');
+        if (st && st[1] === 'Гарсан') return `Бүртгэлээс хассан: ${subj}${c.removed_reason?.[1] ? ` (${c.removed_reason[1]})` : ''}`;
+        if (st && st[0] === 'Гарсан') return `Бүртгэлд буцааж оруулсан: ${subj}`;
+        const sh = ch('shift');
+        if (sh) return `Ээлж солисон: ${subj} — ${sh[0]} → ${sh[1]}`;
+        return `Хүүхдийн мэдээлэл зассан: ${subj}`;
+      }
+      case 'announcements': {
+        if (e.action === 'INSERT') return `Мэдээ нэмсэн: «${subj}»`;
+        if (e.action === 'DELETE') return `Мэдээ устгасан: «${subj}»`;
+        const pub = ch('is_published');
+        if (pub) return pub[1] ? `Мэдээ нийтэлсэн: «${subj}»` : `Мэдээ нийтлэхээ болисон: «${subj}»`;
+        return `Мэдээ зассан: «${subj}»`;
+      }
+      case 'athletes':
+        return { INSERT: 'Тамирчин нэмсэн', UPDATE: 'Тамирчны мэдээлэл зассан', DELETE: 'Тамирчин устгасан' }[e.action] + `: ${subj}`;
+      case 'achievements':
+        return { INSERT: 'Амжилт нэмсэн', UPDATE: 'Амжилт зассан', DELETE: 'Амжилт устгасан' }[e.action] + `: ${subj}`;
+      default:
+        return `${e.table_name} ${e.action}`;
+    }
+  }
+
+  const actorText = (e) =>
+    e.actor_kind === 'admin' ? e.actor_email || 'Админ' : e.actor_kind === 'site' ? 'Сайтаар (эцэг эх)' : 'Систем';
+
+  const timeText = (iso) =>
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ulaanbaatar', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  const dayKey = (iso) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date(iso));
+
+  function renderAudit() {
+    const who = $('audit-who').value;
+    const type = $('audit-type').value;
+    const q = $('audit-search').value.trim().toLowerCase();
+    const list = auditRows.filter((e) => {
+      if (who && actorText(e) !== who) return false;
+      if (type === 'attendance' && !['attendance', 'class_sessions'].includes(e.table_name)) return false;
+      if (type === 'athletes' && !['athletes', 'achievements'].includes(e.table_name)) return false;
+      if (type && !['attendance', 'athletes'].includes(type) && e.table_name !== type) return false;
+      if (q && !(e.subject || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    // «Хэн» сонголтыг шинэчлэх
+    const people = [...new Set(auditRows.map(actorText))].sort();
+    const whoSel = $('audit-who');
+    const current = whoSel.value;
+    whoSel.replaceChildren(new Option('Бүгд', ''), ...people.map((p) => new Option(p, p)));
+    whoSel.value = people.includes(current) ? current : '';
+
+    $('audit-count').textContent = auditRows.length
+      ? `${list.length} өөрчлөлт харагдаж байна (сүүлийн ${auditRows.length}-аас).`
+      : 'Одоогоор бүртгэгдсэн өөрчлөлт алга. Энэ хэсэг 2026-12-29-нөөс хойших өөрчлөлтийг харуулна.';
+
+    const groups = new Map();
+    list.forEach((e) => {
+      const d = dayKey(e.at);
+      if (!groups.has(d)) groups.set(d, []);
+      groups.get(d).push(e);
+    });
+    $('audit-list').replaceChildren(
+      ...[...groups].map(([day, items]) => {
+        const box = createElement('section', null, 'audit-day');
+        box.append(createElement('h3', `${dateLabel(day)}, ${WEEKDAYS[weekday(day)]}`, 'audit-day-title'));
+        const ul = createElement('ul', null, 'audit-items');
+        items.forEach((e) => {
+          const li = createElement('li', null, `audit-item is-${e.table_name}`);
+          const head = createElement('div', null, 'audit-head');
+          head.append(
+            createElement('time', timeText(e.at), 'audit-time'),
+            createElement('span', auditSentence(e), 'audit-text'),
+            createElement('span', actorText(e), `audit-who is-${e.actor_kind}`),
+          );
+          li.append(head);
+          if (e.action === 'UPDATE' && e.changes) {
+            const keys = Object.keys(e.changes).filter((k) => !HIDDEN_FIELDS.has(k));
+            if (keys.length) {
+              const dl = createElement('dl', null, 'audit-diff');
+              keys.forEach((k) => {
+                const [a, b] = e.changes[k];
+                dl.append(createElement('dt', FIELD_LABEL[k] || k), createElement('dd', `${fmtValue(k, a)} → ${fmtValue(k, b)}`));
+              });
+              li.append(dl);
+            }
+          }
+          ul.append(li);
+        });
+        box.append(ul);
+        return box;
+      }),
+    );
+    $('audit-more').hidden = auditDone || list.length === 0;
+  }
+
+  async function loadAudit({ more = false } = {}) {
+    try {
+      const before = more && auditRows.length ? `&id=lt.${auditRows[auditRows.length - 1].id}` : '';
+      const rows = await Backend.list('admin_audit', `select=*&order=id.desc&limit=${AUDIT_PAGE}${before}`);
+      auditRows = more ? auditRows.concat(rows) : rows;
+      auditDone = rows.length < AUDIT_PAGE;
+      renderAudit();
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  $('audit-refresh').addEventListener('click', () => loadAudit());
+  $('audit-more').addEventListener('click', () => loadAudit({ more: true }));
+  ['audit-who', 'audit-type'].forEach((id) => $(id).addEventListener('change', renderAudit));
+  $('audit-search').addEventListener('input', renderAudit);
 
   /* Хасагдсан хүүхдүүд ----------------------------------------------------- */
 

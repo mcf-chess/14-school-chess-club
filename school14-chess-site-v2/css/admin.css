@@ -2303,3 +2303,109 @@ td:not(.journal-sum) > .pill-remove {
   border: 0;
   background: none;
 }
+
+/* Өөрчлөлтийн түүх */
+.audit-toolbar label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.audit-list {
+  display: grid;
+  gap: 22px;
+  margin-top: 12px;
+}
+.audit-day-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.audit-items {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  list-style: none;
+}
+.audit-item {
+  padding: 10px 14px;
+  border-left: 4px solid transparent;
+}
+.audit-item + .audit-item {
+  border-top: 1px solid var(--line);
+}
+.audit-item.is-attendance,
+.audit-item.is-class_sessions {
+  border-left-color: #2e8b57;
+}
+.audit-item.is-payments {
+  border-left-color: #f2c230;
+}
+.audit-item.is-registrations {
+  border-left-color: #2a58d6;
+}
+.audit-item.is-announcements {
+  border-left-color: #8a5cd6;
+}
+.audit-head {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 12px;
+  align-items: baseline;
+}
+.audit-time {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.audit-text {
+  overflow-wrap: anywhere;
+}
+.audit-who {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.audit-who.is-admin {
+  color: var(--blue);
+  font-weight: 600;
+}
+.audit-diff {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 6px 0 0 64px;
+  font-size: 13px;
+}
+.audit-diff dt {
+  color: var(--muted);
+}
+.audit-diff dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#audit-more {
+  margin-top: 16px;
+}
+@media (max-width: 640px) {
+  .audit-head {
+    grid-template-columns: 44px 1fr;
+  }
+  .audit-who {
+    grid-column: 2;
+  }
+  .audit-diff {
+    margin-left: 0;
+  }
+}
+#audit-more[hidden] {
+  display: none;
+}

@@ -653,3 +653,8 @@ $$;
 
 -- 17. Ээлж бүрт 20 хүүхэд (2026-12-29).
 create or replace function public.shift_capacity() returns integer language sql immutable set search_path = public as $$ select 20 $$;
+
+-- 18. Өөрчлөлтийн түүх (2026-12-29): admin_audit хүснэгт, audit_row() триггер.
+-- registrations, payments, attendance, class_sessions, announcements, athletes, achievements
+-- хүснэгтэд хийсэн нэмэх/засах/устгах бүрийг хэн (auth.uid, имэйл), хэзээ хийснийг бичнэ.
+-- Зөвхөн админ уншина; хэн ч засаж, устгаж чадахгүй. (Бүтэн SQL: Supabase migration «admin_audit_log».)
