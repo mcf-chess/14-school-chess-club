@@ -851,6 +851,10 @@
   */
   const STATUSES = ['Шинэ', 'Идэвхтэй', 'Түр зогссон', 'Гарсан'];
   const FEES = (typeof CLUB !== 'undefined' && CLUB.feeBySchool) || { 14: 100000, other: 250000 };
+  const UPPER_SHIFTS = (typeof CLUB !== 'undefined' && CLUB.feeUpperShifts) || ['12:00–13:30', '14:00–16:00'];
+  const UPPER_FEE = (typeof CLUB !== 'undefined' && CLUB.feeUpperAmount) || 150000;
+  // Сервер дээрх public.club_fee(school_type, shift)-тэй ижил.
+  const feeFor = (school, shift) => (school === '14' && UPPER_SHIFTS.includes(shift) ? UPPER_FEE : FEES[school]);
   const LESSONS_PER_PAYMENT = 8;
   const LOW_LESSONS = 2; // Ийм буюу цөөн хичээл үлдвэл «Төлбөр» товч гарна.
   const SHIFT_ORDER = (typeof CLUB !== 'undefined' && CLUB.slots?.length
@@ -1469,8 +1473,11 @@
   }
 
   // Сургууль солиход стандарт төлбөрийг санал болгоно (гараар өөрчилж болно).
+  $('edit-shift').addEventListener('change', () => {
+    $('edit-fee').value = feeFor($('edit-school').value, $('edit-shift').value);
+  });
   $('edit-school').addEventListener('change', () => {
-    $('edit-fee').value = FEES[$('edit-school').value];
+    $('edit-fee').value = feeFor($('edit-school').value, $('edit-shift').value);
   });
 
   registrationForm.addEventListener('submit', async (event) => {

@@ -638,3 +638,15 @@ create or replace view public.public_announcements as
   where is_published and publish_on <= (now() at time zone 'Asia/Ulaanbaatar')::date;
 revoke all on public.public_announcements from public, anon, authenticated;
 grant select on public.public_announcements to anon, authenticated;
+
+-- 16. Ээлжээс хамаарах төлбөр (2026-12-29): 14-р сургуулийн сурагч 10:00, 11:00 ээлжид 100,000₮,
+-- 12:00–13:30 ба 14:00–16:00 ээлжид 150,000₮; бусад сургуулийн сурагч 250,000₮.
+-- submit_registration доторх v_fee := public.club_fee(p_school_type, p_shift);
+create or replace function public.club_fee(p_school_type text, p_shift text)
+returns integer language sql immutable set search_path = public as $$
+  select case
+    when p_school_type = 'other' then 250000
+    when p_school_type = '14' and p_shift in ('12:00–13:30', '14:00–16:00') then 150000
+    when p_school_type = '14' then 100000
+  end
+$$;
