@@ -2009,7 +2009,7 @@
     const held = new Set();
     sessions.forEach((x) => {
       if (x.shift !== r.shift && !isLegacySession(x)) return;
-      if (attendance.some((a) => a.session_id === x.id)) held.add(x.class_date);
+      held.add(x.class_date);
     });
     return [...held].filter((d) => d <= today() && !came.has(d)).sort();
   }
@@ -2687,6 +2687,55 @@
   /* Ирцийн журнал (ээлж бүрийн бүх хичээл) */
 
 
+  /* Хичээлийн өдөр нэмэх, устгах ------------------------------------------- */
+
+  async function addDay(event) {
+    event.preventDefault();
+    const date = $('day-add-date').value;
+    const which = $('day-add-shift').value;
+    const errorBox = $('day-add-error');
+    errorBox.textContent = '';
+    if (!date) return (errorBox.textContent = 'Өдрөө сонгоно уу.');
+    const shifts = which === 'all' ? SHIFT_ORDER : [journalShift];
+    const missing = shifts.filter((shift) => !sessions.some((x) => x.shift === shift && x.class_date === date));
+    if (!missing.length) return (errorBox.textContent = `${dateLabel(date)}-нд энэ хичээл аль хэдийн байна.`);
+    await withBusy($('day-add-save'), async () => {
+      try {
+        for (const shift of missing) {
+          sessions.push(await Backend.insert('class_sessions', { shift, class_date: date }));
+        }
+        sessions.sort((a, b) => a.class_date.localeCompare(b.class_date));
+        showStatus(`${dateLabel(date)}-ний хичээл нэмэгдлээ (${missing.join(', ')}). Ирсэн хүүхдүүдээ тэмдэглэнэ үү.`);
+        renderJournal();
+        renderRegistrations();
+      } catch (error) {
+        errorBox.textContent = error?.message || 'Өдөр нэмж чадсангүй.';
+      }
+    });
+  }
+
+  async function deleteDay(session) {
+    const marks = attendance.filter((a) => a.session_id === session.id).length;
+    const ok = await confirmDelete(
+      `${dateLabel(session.class_date)}, ${session.shift} ээлжийн хичээлийн өдрийг устгах уу?` +
+        (marks ? ` Тэр өдрийн ${marks} хүүхдийн ирц устаж, хичээл нь буцаж нэмэгдэнэ.` : ' Энэ өдөр ирц бүртгэгдээгүй.'),
+      { title: 'Хичээлийн өдрийг устгах уу?', yes: 'Тийм, устгах' },
+    );
+    if (!ok) return;
+    try {
+      await Backend.remove('class_sessions', session.id);
+      sessions = sessions.filter((x) => x.id !== session.id);
+      attendance = attendance.filter((a) => a.session_id !== session.id);
+      showStatus(`${dateLabel(session.class_date)}, ${session.shift} ээлжийн хичээлийн өдөр устлаа.`);
+      renderJournal();
+      renderRegistrations();
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  $('day-add-form').addEventListener('submit', addDay);
+
   function setAttMode(mode) {
     attMode = mode;
     $('att-mode-mark').setAttribute('aria-selected', String(mode === 'mark'));
@@ -2763,6 +2812,12 @@
         setAttMode('mark');
       });
       th.append(button);
+      if (!session.legacy) {
+        const del = createButton('✕', 'journal-day-del', () => deleteDay(session));
+        del.title = `${dateLabel(session.class_date)}-ны ${session.shift} ээлжийн хичээлийн өдрийг устгах`;
+        del.setAttribute('aria-label', del.title);
+        th.append(del);
+      }
       head.append(th);
     });
     head.append(createElement('th', 'Ирсэн', 'journal-sum'), createElement('th', 'Төлбөр', 'journal-sum'));

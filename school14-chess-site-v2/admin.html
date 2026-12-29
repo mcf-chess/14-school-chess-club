@@ -459,8 +459,24 @@
           <div id="att-journal" hidden>
             <p class="admin-hint">
               Ээлж бүрийн бүх хичээлийн ирц. Өдрийн гарчиг дээр дарж тухайн өдрийн ирцийг засна.
+              Хичээл ороогүй өдрийг огнооны доорх ✕-ээр устгана.
             </p>
             <div id="att-journal-shifts" class="shift-tabs" role="tablist" aria-label="Ээлж"></div>
+            <form id="day-add-form" class="day-add" novalidate>
+              <label>
+                Хичээлийн өдөр нэмэх
+                <input id="day-add-date" type="date" required />
+              </label>
+              <label>
+                Ээлж
+                <select id="day-add-shift">
+                  <option value="this">Зөвхөн энэ ээлж</option>
+                  <option value="all">Бүх ээлж</option>
+                </select>
+              </label>
+              <button id="day-add-save" class="admin-button" type="submit">+ Өдөр нэмэх</button>
+              <p id="day-add-error" class="admin-status is-error" role="alert"></p>
+            </form>
             <div class="att-legend">
               <span><i class="mark is-present">✓</i> Ирсэн</span>
               <span><i class="mark is-absent">✗</i> Ирээгүй</span>
