@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#2f4a2c" />
+    <meta name="theme-color" content="#16294f" />
     <title>14 дүгээр сургуулийн шатрын клуб</title>
     <meta
       name="description"
@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap"
     />
     <link rel="stylesheet" href="css/style.css" />
 
@@ -76,11 +76,43 @@
       </div>
     </header>
     <main id="main" tabindex="-1">
-      <!-- Эхлэл: юу, хэнд, хэзээ, хаана, хэд -->
-      <section class="hero" aria-labelledby="hero-title">
+      <!-- Нүүрний самбар -->
+      <section class="welcome" aria-labelledby="hero-title">
+        <div class="container">
+          <div class="welcome-panel">
+            <div class="welcome-brand">
+              <img class="welcome-logo" src="assets/school-logo-192.png" width="140" height="140" alt="14 дүгээр сургуулийн лого" />
+              <div class="welcome-title">
+                <p class="welcome-eyebrow">14 дүгээр сургуулийн</p>
+                <h1 id="hero-title">Шатрын <span class="grad">клуб</span></h1>
+              </div>
+            </div>
+            <p class="welcome-lede">
+              <span>Хүүхдэд зориулсан шатрын сургалт. Шатар мэдэхгүй хүүхэд ч анхны нүүдлээс эхэлнэ.</span>
+            </p>
+            <ul class="welcome-tiles">
+              <li>
+                <a href="contact.html#register"><span class="piece" aria-hidden="true">♞</span>Хүүхдээ бүртгүүлэх</a>
+              </li>
+              <li>
+                <a href="#schedule"><span class="piece" aria-hidden="true">♟</span>Хичээлийн хуваарь</a>
+              </li>
+              <li>
+                <a href="#seats"><span class="piece" aria-hidden="true">♛</span>Сул суудал</a>
+              </li>
+              <li>
+                <a href="medee.html"><span class="piece" aria-hidden="true">♚</span>Эцэг эхэд мэдээлэл</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Хуваарь: юу, хэнд, хэзээ, хаана, хэд -->
+      <section id="schedule" class="hero" aria-labelledby="schedule-title">
         <div class="container hero-grid">
           <div>
-            <h1 id="hero-title">Хүүхдэд зориулсан шатрын сургалт</h1>
+            <h2 id="schedule-title">Хүүхдэд зориулсан шатрын сургалт</h2>
             <p class="lede">
               14 дүгээр сургуулийн байранд Бямба, Ням гарагт хичээллэнэ. Сургалт бүх хүүхдэд
               нээлттэй. Шатар мэдэхгүй хүүхэд ч анхны нүүдлээс эхэлнэ.
