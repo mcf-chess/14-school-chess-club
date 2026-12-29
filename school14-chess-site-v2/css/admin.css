@@ -2200,3 +2200,23 @@ span.att-row-status {
 #news-body {
   min-height: 180px;
 }
+
+/* Төлбөр төлөөгүй хүүхдийг хасах жижиг товч (журнал, бүртгэлийн хүснэгт) */
+.pill-remove {
+  display: block;
+  margin: 4px auto 0;
+  padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.pill-remove:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+td:not(.journal-sum) > .pill-remove {
+  margin-left: 0;
+}

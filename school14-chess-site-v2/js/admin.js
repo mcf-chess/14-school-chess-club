@@ -957,11 +957,13 @@
       td.append(createElement('span', 'Төлбөргүй', 'pay-pill is-paid'), createElement('small', `${usedOf(r)} хичээл суусан`));
     } else if (bought === 0) {
       td.append(createElement('span', 'Төлөөгүй', 'pay-pill is-unpaid'), createElement('small', money(r.monthly_fee)));
+      if (canRemoveUnpaid(r)) td.append(removeUnpaidButton(r));
     } else if (left <= 0) {
       td.append(
         createElement('span', 'Төлөх', 'pay-pill is-unpaid'),
         createElement('small', left < 0 ? `${-left} хичээл өртэй` : '8 хичээл дууссан'),
       );
+      if (canRemoveUnpaid(r)) td.append(removeUnpaidButton(r));
     } else {
       td.append(
         createElement('span', 'Төлсөн', `pay-pill ${left <= LOW_LESSONS ? 'is-low' : 'is-paid'}`),
@@ -1269,6 +1271,42 @@
           })
         : [emptyRow(query ? 'Хайлтад тохирох хүүхэд олдсонгүй.' : 'Бусад шалтгаанаар гарсан хүүхэд алга.')]),
     );
+  }
+
+  // Төлбөр төлөөгүй (эсвэл 8 хичээл дуусаад дараагийнхаа төлбөрийг төлөөгүй) хүүхдийг хасах.
+  const canRemoveUnpaid = (r) => r.status !== 'Гарсан' && !isExempt(r) && (boughtOf(r) === 0 || leftOf(r) <= 0);
+
+  function removeUnpaidButton(r, className = 'pill-remove') {
+    const button = createButton('Хасах', className, () => removeUnpaid(r));
+    button.title = 'Төлбөр төлөөгүй учраас бүртгэлээс хасах';
+    button.setAttribute('aria-label', `${r.child_name}: төлбөр төлөөгүй учраас хасах`);
+    return button;
+  }
+
+  async function removeUnpaid(r) {
+    const ok = await confirmDelete(
+      `${r.child_name}-г (${r.shift}) төлбөр төлөөгүй учраас бүртгэлээс хасах уу? ` +
+        'Ирцийн түүх нь хадгалагдана. Төлбөрөө төлвөл «Хасагдсан» хэсгээс буцааж оруулна.',
+      { title: 'Бүртгэлээс хасах уу?', yes: 'Тийм, хасах' },
+    );
+    if (!ok) return;
+    try {
+      const note = [r.admin_note, `${today()}: төлбөр төлөөгүй учраас хасав`].filter(Boolean).join(' | ');
+      Object.assign(
+        r,
+        await Backend.update('registrations', r.id, {
+          status: 'Гарсан',
+          removed_reason: UNPAID_REASON,
+          removed_on: today(),
+          admin_note: note,
+        }),
+      );
+      showStatus(`${r.child_name} төлбөр төлөөгүй учраас бүртгэлээс хасагдлаа. «Хасагдсан» хэсэгт харагдана.`);
+      renderRegistrations();
+      renderAttendance();
+    } catch (error) {
+      showError(error);
+    }
   }
 
   async function restoreRegistration(r) {
@@ -2190,6 +2228,7 @@
     const status = $('prof-status');
     status.textContent = r.status;
     status.className = `prof-status ${r.status === 'Идэвхтэй' ? 'is-active' : r.status === 'Шинэ' ? 'is-new' : 'is-off'}`;
+    $('prof-remove').hidden = !canRemoveUnpaid(r);
     const call = $('prof-call');
     call.hidden = !r.parent_phone;
     if (r.parent_phone) call.href = `tel:+976${r.parent_phone}`;
@@ -2256,6 +2295,7 @@
   $('prof-back').addEventListener('click', () => closeProfile());
   $('prof-edit').addEventListener('click', () => profileTarget && openRegistrationForm(profileTarget));
   $('prof-pay').addEventListener('click', () => profileTarget && openPaymentForm(profileTarget));
+  $('prof-remove').addEventListener('click', () => profileTarget && removeUnpaid(profileTarget));
   $('prof-add-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const r = profileTarget;
@@ -2423,7 +2463,7 @@
     const ids = new Set(own.map((x) => x.id));
     const marked = new Set(attendance.filter((a) => ids.has(a.session_id)).map((a) => a.registration_id));
     const roll = registrations
-      .filter((r) => marked.has(r.id) || (r.shift === journalShift && (r.status === 'Шинэ' || r.status === 'Идэвхтэй')))
+      .filter((r) => r.status !== 'Гарсан' && (marked.has(r.id) || (r.shift === journalShift && (r.status === 'Шинэ' || r.status === 'Идэвхтэй'))))
       .sort(byName);
     // Багана: энэ ээлжийн хичээл бүр + хуучин хуваарийн өдөр бүр (энэ хүүхдүүдийн аль нэгнийх нь ирцтэй бол).
     const rollIds = new Set(roll.map((r) => r.id));
@@ -2523,6 +2563,7 @@
             `pay-pill ${isExempt(r) ? 'is-paid' : boughtOf(r) === 0 || left <= 0 ? 'is-unpaid' : left <= LOW_LESSONS ? 'is-low' : 'is-paid'}`,
           ),
         );
+        if (canRemoveUnpaid(r)) leftTd.append(removeUnpaidButton(r));
         tr.append(createElement('td', String(present), 'journal-sum'), leftTd);
         return tr;
       }),
