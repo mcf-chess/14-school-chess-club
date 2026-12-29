@@ -3529,3 +3529,9 @@ body {
     font-size: 32px;
   }
 }
+
+/* Хоёр утасны дугаар доор доороо */
+.contact-phone {
+  display: flex;
+  width: fit-content;
+}

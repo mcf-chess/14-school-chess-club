@@ -860,7 +860,7 @@
   const SHIFT_ORDER = (typeof CLUB !== 'undefined' && CLUB.slots?.length
     ? CLUB.slots.map((slot) => `${slot.start}–${slot.end}`)
     : ['10:00–11:00', '11:00–12:00', '12:00–13:30', '14:00–16:00']);
-  const SHIFT_CAPACITY = (typeof CLUB !== 'undefined' && CLUB.capacity) || 22;
+  const SHIFT_CAPACITY = (typeof CLUB !== 'undefined' && CLUB.capacity) || 20;
   // 2026-11-28-ны хичээл хуучин хуваариар (10:00–11:30 гэх мэт) бүртгэгдсэн. Журналд огноогоор нь харуулна.
   const isLegacySession = (session) => !SHIFT_ORDER.includes(session.shift);
 

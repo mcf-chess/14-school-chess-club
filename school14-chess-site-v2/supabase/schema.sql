@@ -650,3 +650,6 @@ returns integer language sql immutable set search_path = public as $$
     when p_school_type = '14' then 100000
   end
 $$;
+
+-- 17. Ээлж бүрт 20 хүүхэд (2026-12-29).
+create or replace function public.shift_capacity() returns integer language sql immutable set search_path = public as $$ select 20 $$;

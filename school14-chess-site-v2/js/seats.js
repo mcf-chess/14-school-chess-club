@@ -12,7 +12,7 @@
   if (!boards.length) return;
 
   const club = typeof CLUB !== 'undefined' ? CLUB : {};
-  const capacity = club.capacity || 22;
+  const capacity = club.capacity || 20;
   const slots = (club.slots || []).map((slot) => ({ ...slot, shift: `${slot.start}–${slot.end}` }));
   const ready = typeof Backend !== 'undefined' && Backend.isConfigured;
 

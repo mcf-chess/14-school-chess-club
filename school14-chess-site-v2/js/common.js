@@ -26,6 +26,7 @@
 
   const hrefFor = {
     phone: () => 'tel:' + CLUB.phoneIntl,
+    phone2: () => 'tel:' + CLUB.phone2Intl,
     email: () => 'mailto:' + CLUB.email,
     facebookUrl: () => CLUB.facebookUrl,
     schoolUrl: () => CLUB.schoolUrl,
@@ -72,7 +73,7 @@
     const status = document.getElementById('copy-status');
     const contactText = [
       CLUB.name,
-      'Утас: ' + CLUB.phone,
+      'Утас: ' + CLUB.phone + (CLUB.phone2 ? ', ' + CLUB.phone2 : ''),
       'Имэйл: ' + CLUB.email,
       'Хаяг: ' + CLUB.address,
       CLUB.days + ': ' + CLUB.slots.map((slot) => `${slot.start}–${slot.end}`).join(', '),
